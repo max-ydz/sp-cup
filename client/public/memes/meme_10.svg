@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="384" viewBox="0 0 512 384">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0c4a6e"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="384" rx="18" fill="url(#g)" stroke="#67e8f9" stroke-width="8"/>
+  
+      <path d="M80,250 Q200,110 340,220" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+      <path d="M80,275 Q220,145 365,245" fill="none" stroke="#e0f2fe" stroke-width="11" stroke-linecap="round"/>
+      <circle cx="385" cy="215" r="14" fill="#ffffff"/><circle cx="415" cy="185" r="10" fill="#ffffff"/>
+      <circle cx="425" cy="240" r="12" fill="#ffffff"/><circle cx="355" cy="175" r="9" fill="#ffffff"/>
+    
+  <text x="256" y="54" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="30" font-weight="900" fill="#ffffff" stroke="#000000" stroke-width="5" paint-order="stroke">TOUT LE MONDE FULL DOUBLE TIR</text>
+  <text x="256" y="346" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="30" font-weight="900" fill="#67e8f9" stroke="#000000" stroke-width="5" paint-order="stroke">CA DEVIENT N'IMPORTE QUOI</text>
+</svg>

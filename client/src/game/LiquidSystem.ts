@@ -94,10 +94,21 @@ export class LiquidSystem {
     return slot;
   }
 
-  spawnDroplet(seatIndex: number, yaw: number, pitch: number, visualOffset?: THREE.Vector3): void {
+  spawnDroplet(
+    seatIndex: number,
+    yaw: number,
+    pitch: number,
+    speedMultiplier = 1.0,
+    visualOffset?: THREE.Vector3
+  ): void {
     const seat = getSeatTransform(seatIndex);
     const pos = getMuzzleWorldPosition(seat, yaw, pitch);
-    const vel = getInitialProjectileVelocity(yaw, pitch);
+    const baseVel = getInitialProjectileVelocity(yaw, pitch);
+    const vel = {
+      x: baseVel.x * speedMultiplier,
+      y: baseVel.y * speedMultiplier,
+      z: baseVel.z * speedMultiplier,
+    };
     const ox = visualOffset ? visualOffset.x : 0;
     const oy = visualOffset ? visualOffset.y : 0;
     const oz = visualOffset ? visualOffset.z : 0;

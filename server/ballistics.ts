@@ -21,7 +21,23 @@ export interface ServerProjectile {
   age: number;
 }
 
-export function createProjectile(playerId: string, seatIndex: number, yaw: number, pitch: number): ServerProjectile {
+export interface DynamicHitTarget {
+  kind: 'hit_player' | 'hit_pigeon' | 'hit_director';
+  id: string;
+  x: number;
+  z: number;
+  minY: number;
+  maxY: number;
+  radius: number;
+}
+
+export function createProjectile(
+  playerId: string,
+  seatIndex: number,
+  yaw: number,
+  pitch: number,
+  speedMultiplier = 1.0
+): ServerProjectile {
   const seat = getSeatTransform(seatIndex);
   const pos = getMuzzleWorldPosition(seat, yaw, pitch);
   const vel = getInitialProjectileVelocity(yaw, pitch);
@@ -31,16 +47,25 @@ export function createProjectile(playerId: string, seatIndex: number, yaw: numbe
     x: pos.x,
     y: pos.y,
     z: pos.z,
-    vx: vel.x,
-    vy: vel.y,
-    vz: vel.z,
+    vx: vel.x * speedMultiplier,
+    vy: vel.y * speedMultiplier,
+    vz: vel.z * speedMultiplier,
     age: 0,
   };
 }
 
-export type ProjectileStepResult = 'flying' | 'hit_cup' | 'hit_teacher' | 'expired';
+export type ProjectileStepResult =
+  | 'flying'
+  | 'hit_cup'
+  | 'hit_teacher'
+  | 'expired'
+  | { kind: 'hit_player' | 'hit_pigeon' | 'hit_director'; targetId: string };
 
-export function stepProjectile(p: ServerProjectile, dt: number): ProjectileStepResult {
+export function stepProjectile(
+  p: ServerProjectile,
+  dt: number,
+  targets: DynamicHitTarget[] = []
+): ProjectileStepResult {
   const prevX = p.x;
   const prevY = p.y;
   const prevZ = p.z;
@@ -68,6 +93,16 @@ export function stepProjectile(p: ServerProjectile, dt: number): ProjectileStepR
   if (p.y >= cupBottomY && p.y <= cupTopY) {
     if (Math.hypot(p.x - CUP_POS.x, p.z - CUP_POS.z) <= CUP_RADIUS) {
       return 'hit_cup';
+    }
+  }
+
+  // Check dynamic targets (pigeon, director, other players)
+  for (const tgt of targets) {
+    if (tgt.kind === 'hit_player' && tgt.id === p.playerId) continue;
+    if (p.y >= tgt.minY && p.y <= tgt.maxY) {
+      if (Math.hypot(p.x - tgt.x, p.z - tgt.z) <= tgt.radius) {
+        return { kind: tgt.kind, targetId: tgt.id };
+      }
     }
   }
 

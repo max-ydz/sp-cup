@@ -1,11 +1,13 @@
-import type { TeacherState } from '@shared/constants';
+import type { TeacherDrinkAction, TeacherState } from '@shared/constants';
 import type { TeacherRig } from '../assets/AssetFactory';
 
 export class TeacherController {
   private rig: TeacherRig;
   private state: TeacherState = 'WRITING';
+  private drinkAction: TeacherDrinkAction = 'NONE';
   private currentYaw = Math.PI;
   private currentHeadYaw = 0;
+  private currentHeadPitch = 0;
   private haloScale = 0;
   private flinchTimer = 0;
   private elapsed = 0;
@@ -22,6 +24,10 @@ export class TeacherController {
     this.state = state;
   }
 
+  setDrinkAction(action: TeacherDrinkAction): void {
+    this.drinkAction = action;
+  }
+
   triggerHitFlinch(): void {
     this.flinchTimer = 0.36;
     this.haloScale = 1.35;
@@ -32,11 +38,20 @@ export class TeacherController {
 
     let targetYaw = Math.PI;
     let targetHeadYaw = 0;
+    let targetHeadPitch = 0;
     let targetY = 0;
     let targetRoll = 0;
     let turnSpeed = 6;
 
-    if (this.state === 'WRITING') {
+    if (this.drinkAction !== 'NONE') {
+      // Teacher turns forward, tilts head back and gulps
+      targetYaw = 0.08;
+      targetHeadYaw = 0;
+      targetHeadPitch = 0.42 + Math.sin(this.elapsed * 14) * 0.11;
+      targetY = Math.abs(Math.sin(this.elapsed * 8)) * 0.03;
+      turnSpeed = 12;
+      this.rig.alertHalo.visible = false;
+    } else if (this.state === 'WRITING') {
       targetYaw = Math.PI;
       targetHeadYaw = 0;
       targetY = Math.abs(Math.sin(this.elapsed * 6.5)) * 0.022;
@@ -75,10 +90,12 @@ export class TeacherController {
     const headLerp = Math.min(1, dt * 14);
     this.currentYaw += (targetYaw - this.currentYaw) * bodyLerp;
     this.currentHeadYaw += (targetHeadYaw - this.currentHeadYaw) * headLerp;
+    this.currentHeadPitch += (targetHeadPitch - this.currentHeadPitch) * headLerp;
 
     this.rig.group.rotation.y = this.currentYaw;
     this.rig.group.position.y += (targetY - this.rig.group.position.y) * Math.min(1, dt * 16);
     this.rig.group.rotation.z += (targetRoll - this.rig.group.rotation.z) * Math.min(1, dt * 10);
     this.rig.head.rotation.y = this.currentHeadYaw;
+    this.rig.head.rotation.x = this.currentHeadPitch;
   }
 }

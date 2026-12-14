@@ -13,11 +13,16 @@ export class PlayerCamera {
 
   private cucumber: THREE.Group;
   private baseViewmodelX = 0.22;
+  private baseFov = 65;
+  private cucumberLengthScale = 1.0;
   private recoil = 0;
   private swayX = 0;
   private swayY = 0;
   private lockoutDip = 0;
   private isLockedOut = false;
+  private shakeTimer = 0;
+  private shakeIntensity = 0;
+  private directorZoomTarget: THREE.Vector3 | null = null;
   private elapsed = 0;
   private orbitTarget = new THREE.Vector3(0, 1.35, -0.8);
 
@@ -34,7 +39,10 @@ export class PlayerCamera {
 
   updateAspect(aspect: number): void {
     this.camera.aspect = aspect;
-    this.camera.fov = aspect < 1 ? Math.min(85, 65 / Math.pow(aspect, 0.32)) : 65;
+    this.baseFov = aspect < 1 ? Math.min(85, 65 / Math.pow(aspect, 0.32)) : 65;
+    if (!this.directorZoomTarget) {
+      this.camera.fov = this.baseFov;
+    }
     this.baseViewmodelX = aspect < 1 ? Math.max(0.115, 0.22 * aspect * 1.15) : 0.22;
     this.camera.updateProjectionMatrix();
   }
@@ -62,9 +70,23 @@ export class PlayerCamera {
     this.isLockedOut = locked;
   }
 
+  setCucumberLengthScale(lenScale: number): void {
+    this.cucumberLengthScale = lenScale;
+  }
+
+  setDirectorZoom(target: THREE.Vector3 | null): void {
+    this.directorZoomTarget = target ? target.clone() : null;
+  }
+
+  triggerShake(intensity = 0.055): void {
+    this.shakeTimer = 0.55;
+    this.shakeIntensity = intensity;
+  }
+
   onMouseMove(dx: number, dy: number): void {
+    if (this.directorZoomTarget) return;
     const sensitivity = 0.0022 * this.sensitivityMultiplier;
-    const maxOffset = (75 * Math.PI) / 180;
+    const maxOffset = (110 * Math.PI) / 180;
 
     this.yaw = Math.max(
       this.baseYaw - maxOffset,
@@ -83,7 +105,7 @@ export class PlayerCamera {
 
   getVisualMuzzleWorldPosition(out = new THREE.Vector3()): THREE.Vector3 {
     this.camera.updateMatrixWorld(true);
-    out.set(0, 0.01, -0.20);
+    out.set(0, 0.01, -0.20 * this.cucumberLengthScale);
     return this.cucumber.localToWorld(out);
   }
 
@@ -97,9 +119,31 @@ export class PlayerCamera {
   }
 
   update(dt: number, firingActive: boolean): void {
-    this.cucumber.visible = true;
     this.elapsed += dt;
     this.recoil = Math.max(0, this.recoil - dt * 9);
+
+    // Director intro zoom vs normal player FOV & orientation
+    const targetFov = this.directorZoomTarget ? 30 : this.baseFov;
+    if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+      this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 7);
+      this.camera.updateProjectionMatrix();
+    }
+
+    if (this.directorZoomTarget) {
+      this.cucumber.visible = false;
+      this.camera.lookAt(this.directorZoomTarget);
+      return;
+    }
+
+    this.cucumber.visible = true;
+    this.syncRotation();
+
+    if (this.shakeTimer > 0) {
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      const amp = this.shakeIntensity * (this.shakeTimer / 0.55);
+      this.camera.rotation.y += (Math.random() - 0.5) * amp;
+      this.camera.rotation.x += (Math.random() - 0.5) * amp;
+    }
 
     const decay = Math.exp(-dt * 10);
     this.swayX *= decay;

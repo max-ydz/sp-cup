@@ -1174,3 +1174,279 @@ input[type='range'] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* v2: Round Chip, Libido Bar, Skill Cards, PvP Screen Splats, Director Intro & Events */
+.hud-round-chip {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #4ade80;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+}
+
+.hud-me-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 185px;
+}
+
+.me-top-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.level-chip {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(168, 85, 247, 0.25);
+  color: #e9d5ff;
+  border: 1px solid rgba(192, 132, 252, 0.45);
+}
+
+.libido-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.libido-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fbcfe8;
+}
+
+.libido-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(9, 14, 28, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.libido-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #f43f5e 0%, #d946ef 100%);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.65);
+  transition: width 80ms linear;
+}
+
+.libido-fill.exhausted {
+  background: linear-gradient(90deg, #991b1b, #ef4444);
+  animation: dangerPulse 350ms ease-in-out infinite alternate;
+}
+
+/* Skill Picker Cards */
+.skill-picker {
+  position: absolute;
+  bottom: max(92px, calc(env(safe-area-inset-bottom) + 74px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  pointer-events: auto;
+  z-index: 16;
+  animation: cardEnter 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.skill-picker-head {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-align: center;
+  color: #4ade80;
+  letter-spacing: 0.04em;
+  margin-bottom: 9px;
+}
+
+.skill-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.skill-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(9, 14, 28, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 130ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.skill-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--skill-accent, #4ade80);
+  background: rgba(30, 41, 59, 0.92);
+}
+
+.skill-hotkey {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--skill-accent, #4ade80);
+}
+
+.skill-name {
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.skill-desc {
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  line-height: 1.25;
+}
+
+/* PvP White Screen Splats */
+.screen-splat-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 9;
+}
+
+.screen-splat {
+  position: absolute;
+  width: min(56vw, 430px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(0.7);
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.25));
+  animation: splatPop 160ms ease-out forwards;
+}
+
+@keyframes splatPop {
+  0% { opacity: 0.2; transform: translate(-50%, -50%) scale(0.55) rotate(var(--splat-rot, 0deg)); }
+  70% { opacity: 0.98; transform: translate(-50%, -50%) scale(1.06) rotate(var(--splat-rot, 0deg)); }
+  100% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.0) rotate(var(--splat-rot, 0deg)); }
+}
+
+/* Event Status Banner */
+.event-banner {
+  position: absolute;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+
+.event-banner.danger {
+  background: rgba(153, 27, 27, 0.92);
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #ffffff;
+}
+
+/* Director Rare Event Cinematic Intro */
+.director-intro {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.letterbox {
+  width: 100%;
+  height: 11vh;
+  background: #020617;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+}
+
+.director-intro-card {
+  text-align: center;
+  padding: 16px 28px;
+  border-radius: 16px;
+  background: rgba(127, 29, 29, 0.84);
+  border: 2px solid #facc15;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+  animation: bannerBounce 360ms ease;
+}
+
+.director-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #422006;
+  margin-bottom: 6px;
+}
+
+.director-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 4.5vw, 2.8rem);
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+}
+
+.director-sub {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fef08a;
+  margin-top: 4px;
+}
+
+@media (max-width: 768px) {
+  .hud-me-card {
+    min-width: 154px;
+  }
+
+  .event-banner {
+    top: calc(max(12px, env(safe-area-inset-top)) + 98px);
+    font-size: 0.76rem;
+    padding: 5px 12px;
+  }
+
+  .skill-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .skill-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+}

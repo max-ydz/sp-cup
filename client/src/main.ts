@@ -13,12 +13,14 @@ const sfx = new SoundEffects();
 let localPlayerId: string | null = null;
 let latestSnapshot: RoomSnapshot | null = null;
 let isFiring = false;
+let creeperFusePlayed = false;
 
 const network = new NetworkClient(
   (msg: ServerMessage) => {
     if (msg.type === 'room_joined') {
       localPlayerId = msg.playerId;
       latestSnapshot = msg.snapshot;
+      creeperFusePlayed = false;
       gameScene.setLocalPlayer(msg.playerId, msg.seatIndex);
       gameScene.applySnapshot(msg.snapshot);
       hud.renderSnapshot(msg.snapshot, msg.playerId, () => sfx.playWarning());
@@ -28,6 +30,14 @@ const network = new NetworkClient(
     if (msg.type === 'snapshot') {
       latestSnapshot = msg.snapshot;
       gameScene.applySnapshot(msg.snapshot);
+      if (msg.snapshot.activeEvent?.type === 'creeper' && msg.snapshot.activeEvent.phase === 'FUSE') {
+        if (!creeperFusePlayed) {
+          creeperFusePlayed = true;
+          sfx.playCreeperFuse();
+        }
+      } else {
+        creeperFusePlayed = false;
+      }
       if (localPlayerId) {
         hud.renderSnapshot(msg.snapshot, localPlayerId, () => sfx.playWarning());
       }
@@ -38,7 +48,13 @@ const network = new NetworkClient(
       const player = latestSnapshot?.players.find((p) => p.id === msg.playerId);
       if (player) {
         const isLocal = msg.playerId === localPlayerId;
-        gameScene.spawnDropletForPlayer(player.seatIndex, msg.yaw, msg.pitch, isLocal);
+        gameScene.spawnDropletForPlayer(
+          player.seatIndex,
+          msg.yaw,
+          msg.pitch,
+          msg.speedMultiplier,
+          isLocal
+        );
         if (isLocal) {
           sfx.playSquirt();
         }
@@ -59,6 +75,50 @@ const network = new NetworkClient(
       gameScene.triggerTeacherHit(msg.x, msg.y, msg.z);
       hud.flashTeacherHit(msg.playerName, msg.wokeUp);
       sfx.playTeacherHit(msg.wokeUp);
+      return;
+    }
+
+    if (msg.type === 'player_hit') {
+      gameScene.triggerPlayerHitSplash(msg.x, msg.y, msg.z);
+      if (msg.victimId === localPlayerId) {
+        const me = latestSnapshot?.players.find((p) => p.id === localPlayerId);
+        const shieldLvl = me?.shieldLevel ?? 0;
+        const duration = Math.max(1200, 3200 * Math.pow(0.5, shieldLvl));
+        hud.showScreenSplat(duration);
+        sfx.playScreenSplat();
+      } else if (msg.attackerId === localPlayerId) {
+        hud.triggerHitmarker();
+        sfx.playCupHit();
+      }
+      return;
+    }
+
+    if (msg.type === 'teacher_drink') {
+      sfx.playDrinkGulp();
+      hud.flashEventNotice(
+        msg.kind === 'full_cup'
+          ? `VERRE PLEIN ! Manche ${msg.roundNumber} — Choisis une compétence !`
+          : 'Le prof boit une gorgée ! (-18% points)',
+        msg.kind === 'random_sip',
+        2600
+      );
+      return;
+    }
+
+    if (msg.type === 'event_notice') {
+      if (msg.eventType === 'director' && msg.outcome === 'started') {
+        sfx.playDirectorIntro();
+      } else if (msg.eventType === 'pigeon' && msg.outcome === 'started') {
+        sfx.playPigeonCoo();
+      } else if (msg.eventType === 'creeper' && msg.outcome === 'creeper_boom') {
+        sfx.playMinecraftExplosion();
+        gameScene.triggerCreeperExplosion(msg.x ?? 0, msg.y ?? 0.9, msg.z ?? 2.2);
+      }
+      hud.flashEventNotice(
+        msg.message,
+        msg.outcome === 'pigeon_drank' || msg.outcome === 'creeper_boom',
+        3200
+      );
       return;
     }
 
@@ -347,11 +407,37 @@ document.addEventListener('mouseup', (e) => {
   }
 });
 
+// Skill picker wiring (click/tap OR keys 1/2/3 even while pointer-locked!)
+hud.setSkillHandler((skillId) => {
+  sfx.playSkillPick();
+  network.send({ type: 'choose_skill', skillId });
+});
+
 document.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && latestSnapshot?.phase === 'PLAYING') {
     e.preventDefault();
     isFiring = true;
     hud.setFiringVisual(true);
+    return;
+  }
+
+  if (latestSnapshot?.phase === 'PLAYING' && localPlayerId) {
+    const idx =
+      e.key === '1' || e.code === 'Digit1'
+        ? 0
+        : e.key === '2' || e.code === 'Digit2'
+          ? 1
+          : e.key === '3' || e.code === 'Digit3'
+            ? 2
+            : -1;
+    if (idx >= 0) {
+      const me = latestSnapshot.players.find((p) => p.id === localPlayerId);
+      const chosen = me?.offeredSkills[idx];
+      if (chosen) {
+        sfx.playSkillPick();
+        network.send({ type: 'choose_skill', skillId: chosen });
+      }
+    }
   }
 });
 

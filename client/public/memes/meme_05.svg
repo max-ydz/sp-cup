@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="384" viewBox="0 0 512 384">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="384" rx="18" fill="url(#g)" stroke="#a3e635" stroke-width="8"/>
+  
+      <rect x="88" y="150" width="336" height="68" rx="34" fill="#22c55e" stroke="#14532d" stroke-width="6"/>
+      <circle cx="150" cy="168" r="7" fill="#15803d"/><circle cx="230" cy="194" r="8" fill="#15803d"/>
+      <circle cx="315" cy="166" r="7" fill="#15803d"/><circle cx="380" cy="186" r="6" fill="#15803d"/>
+      <polygon points="435,184 468,162 458,184 475,204" fill="#facc15"/>
+    
+  <text x="256" y="54" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="30" font-weight="900" fill="#ffffff" stroke="#000000" stroke-width="5" paint-order="stroke">LIBIDO A 100% :</text>
+  <text x="256" y="346" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="30" font-weight="900" fill="#a3e635" stroke="#000000" stroke-width="5" paint-order="stroke">GIGACONCOMBRE ACTIVÉ</text>
+</svg>

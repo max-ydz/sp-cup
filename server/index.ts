@@ -18,6 +18,10 @@ const MIME_TYPES: Record<string, string> = {
   '.glb': 'model/gltf-binary',
   '.gltf': 'model/gltf+json',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
 };
 
@@ -116,6 +120,8 @@ wss.on('connection', (ws) => {
       currentRoom.startGame(playerId);
     } else if (msg.type === 'restart_game') {
       currentRoom.restartGame(playerId);
+    } else if (msg.type === 'choose_skill') {
+      currentRoom.chooseSkill(playerId, msg.skillId);
     } else if (msg.type === 'player_input') {
       currentRoom.handleInput(playerId, msg.yaw, msg.pitch, msg.isFiring);
     }

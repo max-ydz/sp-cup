@@ -16,6 +16,16 @@ export interface TeacherRig {
   alertHalo: THREE.Object3D;
 }
 
+export interface LoadedActorAsset {
+  group: THREE.Group;
+  clips: THREE.AnimationClip[];
+}
+
+interface CachedModel {
+  scene: THREE.Group;
+  animations: THREE.AnimationClip[];
+}
+
 const MODEL_NAMES = [
   'classroom',
   'teacher_desk',
@@ -24,11 +34,14 @@ const MODEL_NAMES = [
   'teacher',
   'cucumber',
   'student',
+  'pigeon',
+  'director_alex',
+  'creeper',
 ] as const;
 
 export class AssetFactory {
   private gltfLoader = new GLTFLoader();
-  private cache = new Map<string, THREE.Group>();
+  private cache = new Map<string, CachedModel>();
 
   /**
    * Charge un modèle .glb depuis /models/<name>.glb si présent (export Blender),
@@ -36,11 +49,11 @@ export class AssetFactory {
    */
   async tryLoadGLB(modelName: string): Promise<THREE.Group | null> {
     const existing = this.cache.get(modelName);
-    if (existing) return existing;
+    if (existing) return existing.scene;
 
     try {
       const gltf = await this.gltfLoader.loadAsync(`/models/${modelName}.glb`);
-      this.cache.set(modelName, gltf.scene);
+      this.cache.set(modelName, { scene: gltf.scene, animations: gltf.animations ?? [] });
       return gltf.scene;
     } catch {
       return null;
@@ -53,7 +66,7 @@ export class AssetFactory {
 
   private cloneCached(modelName: string): THREE.Group | null {
     const cached = this.cache.get(modelName);
-    return cached ? cached.clone(true) : null;
+    return cached ? cached.scene.clone(true) : null;
   }
 
   async createClassroom(): Promise<THREE.Group> {
@@ -341,6 +354,7 @@ export class AssetFactory {
       new THREE.CapsuleGeometry(0.055, 0.26, 6, 12),
       new THREE.MeshLambertMaterial({ color: 0x2f855a })
     );
+    body.name = 'CucumberBody';
     body.rotation.x = Math.PI / 2;
     group.add(body);
 
@@ -348,6 +362,7 @@ export class AssetFactory {
       new THREE.SphereGeometry(0.03, 8, 8),
       new THREE.MeshLambertMaterial({ color: 0x48bb78 })
     );
+    tip.name = 'CucumberTip';
     tip.position.z = -0.18;
     group.add(tip);
 
@@ -377,6 +392,92 @@ export class AssetFactory {
     if (!custom) return;
     targetGroup.clear();
     targetGroup.add(custom);
+  }
+
+  scaleCucumberByLibido(targetGroup: THREE.Group, libidoNorm: number): number {
+    const clamped = Math.max(0.15, Math.min(2.2, libidoNorm));
+    const lenScale = 0.48 + 0.72 * clamped;
+    const girthScale = 0.58 + 0.52 * clamped;
+
+    targetGroup.traverse((obj) => {
+      if (obj.name.startsWith('Cucumber')) {
+        if (!obj.userData.baseScale) {
+          obj.userData.baseScale = obj.scale.clone();
+          obj.userData.basePos = obj.position.clone();
+        }
+        const bs = obj.userData.baseScale as THREE.Vector3;
+        const bp = obj.userData.basePos as THREE.Vector3;
+        // Fallback CapsuleGeometry is rotated PI/2 around X, so local Y is length
+        if (Math.abs(obj.rotation.x - Math.PI / 2) < 0.01) {
+          obj.scale.set(bs.x * girthScale, bs.y * lenScale, bs.z * girthScale);
+        } else {
+          obj.scale.set(bs.x * girthScale, bs.y * girthScale, bs.z * lenScale);
+        }
+        obj.position.set(bp.x * girthScale, bp.y * girthScale, bp.z * lenScale);
+      }
+    });
+
+    return lenScale;
+  }
+
+  createPigeonActor(): LoadedActorAsset {
+    const cached = this.cache.get('pigeon');
+    if (cached) {
+      return { group: cached.scene.clone(true), clips: cached.animations };
+    }
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 10, 8),
+      new THREE.MeshLambertMaterial({ color: 0x94a3b8 })
+    );
+    g.add(body);
+    return { group: g, clips: [] };
+  }
+
+  createDirectorActor(): LoadedActorAsset {
+    const cached = this.cache.get('director_alex');
+    if (cached) {
+      const group = cached.scene.clone(true);
+      this.normalizeGroundedHeight(group, 1.85);
+      return { group, clips: cached.animations };
+    }
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 1.75, 0.3),
+      new THREE.MeshLambertMaterial({ color: 0x65a30d })
+    );
+    body.position.y = 0.875;
+    g.add(body);
+    return { group: g, clips: [] };
+  }
+
+  createCreeperActor(): LoadedActorAsset {
+    const cached = this.cache.get('creeper');
+    if (cached) {
+      const group = cached.scene.clone(true);
+      this.normalizeGroundedHeight(group, 1.65);
+      return { group, clips: cached.animations };
+    }
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 1.6, 0.3),
+      new THREE.MeshLambertMaterial({ color: 0x4cc240 })
+    );
+    body.position.y = 0.8;
+    g.add(body);
+    return { group: g, clips: [] };
+  }
+
+  private normalizeGroundedHeight(group: THREE.Group, targetHeight: number): void {
+    const box = new THREE.Box3().setFromObject(group);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    if (size.y > 0.01 && Math.abs(size.y - targetHeight) > 0.25) {
+      const s = targetHeight / size.y;
+      group.scale.multiplyScalar(s);
+    }
+    const after = new THREE.Box3().setFromObject(group);
+    group.position.y -= after.min.y;
   }
 
   tintViewmodelSleeve(targetGroup: THREE.Group, colorHex: number): void {

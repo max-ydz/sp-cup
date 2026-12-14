@@ -109,8 +109,8 @@
                   </svg>
                 </div>
                 <div class="rule-text">
-                  <strong>Ne te fais pas griller</strong>
-                  <span>Relâche dès que le prof pose sa craie (!), sinon -8 pts et blocage 2.5s.</span>
+                  <strong>Compétences, Libido & Évènements</strong>
+                  <span>Gère ta barre de Libido, remplis le verre pour monter de manche, et vise pigeons, directrice ou camarades !</span>
                 </div>
               </div>
             </div>
@@ -182,6 +182,17 @@
     <!-- HUD en jeu -->
     <div id="hud-overlay" class="hidden">
       <div id="danger-vignette" class="danger-vignette" aria-hidden="true"></div>
+      <div id="screen-splat-layer" class="screen-splat-layer" aria-hidden="true"></div>
+
+      <div id="director-intro-overlay" class="director-intro hidden" aria-live="assertive">
+        <div class="letterbox top"></div>
+        <div class="director-intro-card">
+          <span class="director-badge">ÉVÈNEMENT RARE</span>
+          <h2 class="director-title">LA DIRECTRICE DÉBARQUE !</h2>
+          <p class="director-sub">Tirez-lui dessus pour +4 pts par goutte !</p>
+        </div>
+        <div class="letterbox bottom"></div>
+      </div>
 
       <div class="hud-glass hud-top-left">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" aria-hidden="true">
@@ -189,6 +200,7 @@
           <polyline points="12 6 12 12 16 14" />
         </svg>
         <strong id="hud-timer" class="timer-value tabular">90s</strong>
+        <span id="hud-round-chip" class="hud-round-chip tabular">Manche 1</span>
         <span id="hud-room-code" class="hud-code-chip tabular">----</span>
         <button id="hud-quick-leave-btn" class="btn btn-ghost btn-quick-exit" type="button" aria-label="Quitter la partie">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -203,8 +215,15 @@
         <span id="teacher-state-text">Prof : écrit au tableau (TIREZ !)</span>
       </div>
 
+      <div id="event-banner" class="event-banner hidden" role="status"></div>
+
       <div id="penalty-banner" class="penalty-banner hidden" role="status">
         GRILLÉ ! -8 pts · Bloqué 2.5s
+      </div>
+
+      <div id="skill-picker" class="skill-picker hidden" aria-label="Choisis une amélioration">
+        <div class="skill-picker-head">VERRE PLEIN ! Choisis une compétence ([1], [2], [3] ou clique)</div>
+        <div id="skill-cards" class="skill-cards"></div>
       </div>
 
       <div class="hud-glass cup-gauge-card" aria-label="Remplissage du verre">
@@ -224,10 +243,24 @@
       </aside>
 
       <div class="hud-glass hud-me-card">
-        <span id="hud-me-dot" class="seat-dot" style="background: #22c55e; color: #22c55e"></span>
-        <div>
-          <div id="hud-me-seat" style="font-size: 0.74rem; color: var(--text-muted)">Place #1</div>
-          <div class="me-score-val tabular"><span id="hud-my-score">0</span> <span style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 600">gouttes</span></div>
+        <div class="me-top-row">
+          <span id="hud-me-dot" class="seat-dot" style="background: #22c55e; color: #22c55e"></span>
+          <div style="flex: 1">
+            <div style="display:flex;align-items:center;gap:6px">
+              <span id="hud-me-seat" style="font-size: 0.74rem; color: var(--text-muted)">Place #1</span>
+              <span id="hud-me-level" class="level-chip tabular">Niv. 0</span>
+            </div>
+            <div class="me-score-val tabular"><span id="hud-my-score">0</span> <span style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 600">gouttes</span></div>
+          </div>
+        </div>
+        <div class="libido-wrap">
+          <div class="libido-header">
+            <span>LIBIDO</span>
+            <span id="libido-value" class="tabular">100 / 100</span>
+          </div>
+          <div class="libido-track">
+            <div id="libido-fill" class="libido-fill"></div>
+          </div>
         </div>
       </div>
 

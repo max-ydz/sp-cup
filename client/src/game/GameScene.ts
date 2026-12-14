@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { CUP_POS, type TeacherDrinkAction } from '@shared/constants';
 import { getAllSeats, getMuzzleWorldPosition, getSeatTransform } from '@shared/seats';
 import type { RoomSnapshot } from '@shared/protocol';
 import { AssetFactory, type CupRig } from '../assets/AssetFactory';
+import { ClassroomEvents3D } from './ClassroomEvents3D';
 import { LiquidSystem } from './LiquidSystem';
 import { PlayerCamera } from './PlayerCamera';
 import { TeacherController } from './TeacherController';
@@ -19,6 +21,7 @@ export class GameScene {
   readonly liquid: LiquidSystem;
 
   private assets = new AssetFactory();
+  private events3D: ClassroomEvents3D;
   private cucumberGroup: THREE.Group;
   private cupRig!: CupRig;
   private teacherCtrl!: TeacherController;
@@ -26,6 +29,8 @@ export class GameScene {
   private localPlayerId: string | null = null;
   private localSeatIndex = 0;
   private inMenuOrbit = true;
+  private teacherDrinkAction: TeacherDrinkAction = 'NONE';
+  private lastLibidoNorm = 1.0;
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
@@ -53,6 +58,9 @@ export class GameScene {
     this.liquid = new LiquidSystem();
     this.scene.add(this.liquid.mesh);
 
+    this.events3D = new ClassroomEvents3D(this.assets);
+    this.scene.add(this.events3D.group);
+
     this.buildEnvironment();
 
     window.addEventListener('resize', this.onResize);
@@ -65,9 +73,12 @@ export class GameScene {
       this.cucumberGroup,
       STUDENT_COLORS[this.localSeatIndex % STUDENT_COLORS.length]
     );
+    const lenScale = this.assets.scaleCucumberByLibido(this.cucumberGroup, this.lastLibidoNorm);
+    this.playerCam.setCucumberLengthScale(lenScale);
 
     const classroom = await this.assets.createClassroom();
     this.scene.add(classroom);
+    this.events3D.bindClassroom(classroom);
 
     const teacherDesk = this.assets.createTeacherDesk();
     this.scene.add(teacherDesk);
@@ -79,7 +90,6 @@ export class GameScene {
     this.scene.add(teacherRig.group);
     this.teacherCtrl = new TeacherController(teacherRig);
 
-    // 12 equidistant student desks
     for (const seat of getAllSeats()) {
       const desk = this.assets.createStudentDesk();
       desk.position.set(seat.x, 0, seat.z);
@@ -92,6 +102,10 @@ export class GameScene {
     if (this.inMenuOrbit === active) return;
     this.inMenuOrbit = active;
     this.playerCam.setMenuMode(active);
+    if (active) {
+      this.playerCam.setDirectorZoom(null);
+      this.events3D.setActiveEvent(null);
+    }
   }
 
   setLocalPlayer(playerId: string, seatIndex: number): void {
@@ -114,26 +128,44 @@ export class GameScene {
     this.liquid.spawnSplashAt(x, y, z, 10);
   }
 
+  triggerPlayerHitSplash(x: number, y: number, z: number): void {
+    this.liquid.spawnSplashAt(x, y, z, 9);
+  }
+
+  triggerCreeperExplosion(x: number, y: number, z: number): void {
+    this.events3D.triggerMinecraftExplosion(x, y, z);
+    this.playerCam.triggerShake(0.085);
+  }
+
   setLocalLockedOut(locked: boolean): void {
     this.playerCam.setLockedOut(locked);
   }
 
   applySnapshot(snapshot: RoomSnapshot): void {
     this.setMenuOrbit(snapshot.phase !== 'PLAYING');
+    this.teacherDrinkAction = snapshot.teacherAction;
 
     if (this.cupRig) {
       this.cupRig.setFillRatio(snapshot.cupFillRatio);
     }
     if (this.teacherCtrl) {
       this.teacherCtrl.setState(snapshot.teacherState);
+      this.teacherCtrl.setDrinkAction(snapshot.teacherAction);
     }
+
+    this.events3D.setBoardMemes(snapshot.boardMemes);
+    this.events3D.setActiveEvent(snapshot.activeEvent);
+    this.playerCam.setDirectorZoom(this.events3D.getDirectorIntroTarget());
 
     const activeIds = new Set<string>();
     const seats = getAllSeats();
 
     for (const p of snapshot.players) {
       if (p.id === this.localPlayerId) {
-        this.playerCam.setLockedOut(p.isLockedOut);
+        this.playerCam.setLockedOut(p.isLockedOut || p.isExhausted);
+        this.lastLibidoNorm = p.libido / 100;
+        const lenScale = this.assets.scaleCucumberByLibido(this.cucumberGroup, this.lastLibidoNorm);
+        this.playerCam.setCucumberLengthScale(lenScale);
         continue;
       }
       activeIds.add(p.id);
@@ -158,7 +190,13 @@ export class GameScene {
     }
   }
 
-  spawnDropletForPlayer(seatIndex: number, yaw: number, pitch: number, isLocal: boolean): void {
+  spawnDropletForPlayer(
+    seatIndex: number,
+    yaw: number,
+    pitch: number,
+    speedMultiplier: number,
+    isLocal: boolean
+  ): void {
     let visOffset: THREE.Vector3 | undefined;
     if (isLocal && !this.inMenuOrbit) {
       const authPos = getMuzzleWorldPosition(getSeatTransform(seatIndex), yaw, pitch);
@@ -169,7 +207,7 @@ export class GameScene {
         visPos.z - authPos.z
       );
     }
-    this.liquid.spawnDroplet(seatIndex, yaw, pitch, visOffset);
+    this.liquid.spawnDroplet(seatIndex, yaw, pitch, speedMultiplier, visOffset);
     if (isLocal) {
       this.playerCam.triggerRecoil();
     }
@@ -182,7 +220,21 @@ export class GameScene {
       this.playerCam.update(dt, isFiring);
     }
     this.liquid.update(dt);
-    this.cupRig?.update(dt);
+    this.events3D.update(dt);
+
+    if (this.cupRig) {
+      this.cupRig.update(dt);
+      // Animate cup rising to teacher's mouth during DRINK_SIP / DRINK_FULL
+      const drinking = this.teacherDrinkAction !== 'NONE';
+      const targetPos = drinking
+        ? new THREE.Vector3(0.06, 1.66, -1.24)
+        : new THREE.Vector3(CUP_POS.x, CUP_POS.y, CUP_POS.z);
+      const targetRotX = drinking ? 0.85 : 0;
+      this.cupRig.group.position.lerp(targetPos, Math.min(1, dt * 10));
+      this.cupRig.group.rotation.x +=
+        (targetRotX - this.cupRig.group.rotation.x) * Math.min(1, dt * 10);
+    }
+
     if (this.teacherCtrl) {
       this.teacherCtrl.update(dt);
     }
