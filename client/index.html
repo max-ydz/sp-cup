@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Sp..Cup — Salle de classe FPS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="game-container"></div>
+
+    <!-- Menu Principal -->
+    <main id="menu-overlay" class="overlay">
+      <section class="glass-panel menu-shell" aria-label="Menu principal Sp..Cup">
+        <div class="menu-col">
+          <div class="brand-header">
+            <div class="brand-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 7h14l-1.4 11.2A2 2 0 0 1 15.6 20H8.4a2 2 0 0 1-2-1.8L5 7z" />
+                <path d="M19 9h1.5a2 2 0 0 1 0 4H18.5" />
+                <path d="M8 12c2.5-1.5 5.5 1.5 8 0" />
+                <path d="M12 2v3" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="brand-title">Sp..Cup</h1>
+              <span class="pill-tag">1–12 joueurs · Équidistance 8.5m</span>
+            </div>
+          </div>
+
+          <div id="menu-error" class="error-alert hidden" role="alert"></div>
+
+          <div class="field-group">
+            <label class="field-label" for="player-name">Ton pseudo en classe</label>
+            <div class="input-wrap">
+              <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <input id="player-name" type="text" placeholder="Ex: Maxence" maxlength="18" autocomplete="nickname" />
+            </div>
+          </div>
+
+          <button id="create-room-btn" class="btn btn-primary" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+            Créer une salle
+          </button>
+
+          <div class="divider">ou rejoindre par code</div>
+
+          <div class="field-group">
+            <label class="field-label" for="room-code-input">Code de la salle</label>
+            <div class="join-row">
+              <input id="room-code-input" class="no-icon" type="text" placeholder="K7MP" maxlength="6" autocomplete="off" />
+              <button id="join-room-btn" class="btn btn-secondary" type="button">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                  <polyline points="10 17 15 12 10 7" />
+                  <line x1="15" y1="12" x2="3" y2="12" />
+                </svg>
+                Rejoindre
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="menu-col menu-col-right" aria-label="Règles et réglages">
+          <div>
+            <h2 class="section-title">Règles du cours</h2>
+            <div class="rules-list">
+              <div class="rule-item">
+                <div class="rule-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="9" />
+                    <line x1="12" y1="3" x2="12" y2="7" />
+                    <line x1="12" y1="17" x2="12" y2="21" />
+                    <line x1="3" y1="12" x2="7" y2="12" />
+                    <line x1="17" y1="12" x2="21" y2="12" />
+                  </svg>
+                </div>
+                <div class="rule-text">
+                  <strong>Visée balistique équitable</strong>
+                  <span>Tous les bureaux sont à exactement 8.5m du verre. Compense la gravité !</span>
+                </div>
+              </div>
+              <div class="rule-item">
+                <div class="rule-icon green" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                  </svg>
+                </div>
+                <div class="rule-text">
+                  <strong>Remplis le verre du prof</strong>
+                  <span>Maintiens Clic gauche ou Espace pour projeter du liquide blanc.</span>
+                </div>
+              </div>
+              <div class="rule-item">
+                <div class="rule-icon warn" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </div>
+                <div class="rule-text">
+                  <strong>Ne te fais pas griller</strong>
+                  <span>Relâche dès que le prof pose sa craie (!), sinon -8 pts et blocage 2.5s.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-box">
+            <h2 class="section-title" style="margin-bottom: 0">Réglages rapides</h2>
+            <div class="setting-row">
+              <span>Effets sonores</span>
+              <button id="sfx-toggle-btn" class="btn btn-ghost btn-icon" type="button" aria-pressed="true">
+                <svg id="sfx-icon-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+                <svg id="sfx-icon-off" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="23" y1="9" x2="17" y2="15" />
+                  <line x1="17" y1="9" x2="23" y2="15" />
+                </svg>
+                <span id="sfx-label">Activés</span>
+              </button>
+            </div>
+            <div class="setting-row">
+              <label for="sensitivity-slider">Sensibilité souris (<span id="sensitivity-value" class="tabular">1.0x</span>)</label>
+              <input id="sensitivity-slider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <!-- Lobby -->
+    <section id="lobby-overlay" class="overlay hidden" aria-label="Salle d'attente">
+      <div class="glass-panel lobby-card">
+        <div class="lobby-header">
+          <div>
+            <h2 class="lobby-title">Salle de classe</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted)">Partage le code pour inviter tes camarades</p>
+          </div>
+          <span id="lobby-count" class="count-pill tabular">1 / 12 élèves</span>
+        </div>
+
+        <div class="code-bar">
+          <div>
+            <div class="code-label">Code d'accès</div>
+            <div id="lobby-code" class="room-code tabular">----</div>
+          </div>
+          <button id="copy-code-btn" class="btn btn-ghost btn-icon" type="button" aria-label="Copier le code de la salle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <span id="copy-code-label">Copier</span>
+          </button>
+        </div>
+
+        <div id="lobby-seats-grid" class="seats-grid"></div>
+
+        <div class="lobby-footer">
+          <button id="leave-lobby-btn" class="btn btn-ghost" type="button">Quitter</button>
+          <span id="lobby-wait-msg" class="wait-msg hidden">En attente du lancement par l'hôte...</span>
+          <button id="start-game-btn" class="btn btn-primary hidden" style="width: auto; min-width: 190px" type="button">
+            Lancer le cours
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HUD en jeu -->
+    <div id="hud-overlay" class="hidden">
+      <div id="danger-vignette" class="danger-vignette" aria-hidden="true"></div>
+
+      <div class="hud-glass hud-top-left">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+        <strong id="hud-timer" class="timer-value tabular">90s</strong>
+        <span id="hud-room-code" class="hud-code-chip tabular">----</span>
+        <button id="hud-quick-leave-btn" class="btn btn-ghost btn-quick-exit" type="button" aria-label="Quitter la partie">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="teacher-banner" class="teacher-banner state-writing">
+        <span id="teacher-state-text">Prof : écrit au tableau (TIREZ !)</span>
+      </div>
+
+      <div id="penalty-banner" class="penalty-banner hidden" role="status">
+        GRILLÉ ! -8 pts · Bloqué 2.5s
+      </div>
+
+      <div class="hud-glass cup-gauge-card" aria-label="Remplissage du verre">
+        <span class="cup-gauge-label">Verre</span>
+        <div class="cup-tube">
+          <div id="cup-bar-fill"></div>
+          <div class="cup-ticks" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+        <strong id="cup-percent" class="cup-percent-text tabular">0%</strong>
+      </div>
+
+      <aside class="hud-glass hud-scoreboard-card" aria-label="Classement en direct">
+        <div class="hud-sb-title">Classement</div>
+        <ul id="hud-scoreboard" class="hud-scoreboard"></ul>
+      </aside>
+
+      <div class="hud-glass hud-me-card">
+        <span id="hud-me-dot" class="seat-dot" style="background: #22c55e; color: #22c55e"></span>
+        <div>
+          <div id="hud-me-seat" style="font-size: 0.74rem; color: var(--text-muted)">Place #1</div>
+          <div class="me-score-val tabular"><span id="hud-my-score">0</span> <span style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 600">gouttes</span></div>
+        </div>
+      </div>
+
+      <div class="reticle-wrap" aria-hidden="true">
+        <div id="crosshair" class="crosshair">
+          <span class="ch-tick ch-top"></span>
+          <span class="ch-tick ch-bot"></span>
+          <span class="ch-tick ch-left"></span>
+          <span class="ch-tick ch-right"></span>
+          <span class="ch-dot"></span>
+        </div>
+        <svg id="hitmarker" class="hitmarker" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <line x1="6" y1="6" x2="12" y2="12" />
+          <line x1="28" y1="6" x2="22" y2="12" />
+          <line x1="6" y1="28" x2="12" y2="22" />
+          <line x1="28" y1="28" x2="22" y2="22" />
+        </svg>
+      </div>
+
+      <div id="pointer-lock-hint" class="hud-glass lock-hint">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" aria-hidden="true">
+          <rect x="6" y="3" width="12" height="18" rx="6" />
+          <line x1="12" y1="7" x2="12" y2="11" />
+        </svg>
+        <span>Clique sur l'écran pour viser · Clic gauche ou Espace pour tirer</span>
+        <button id="hud-leave-btn" class="btn btn-ghost btn-icon" type="button">Quitter</button>
+      </div>
+
+      <div id="mobile-controls" class="mobile-controls hidden">
+        <div id="mobile-aim-hint" class="hud-glass mobile-aim-hint hidden">
+          Glisse sur l'écran pour viser
+        </div>
+        <button id="mobile-fire-btn" class="mobile-fire-btn" type="button" aria-label="Maintenir pour tirer">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+          </svg>
+          <span>TIRER</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Résultats -->
+    <section id="results-overlay" class="overlay hidden" aria-label="Fin du cours">
+      <div class="glass-panel results-card">
+        <div class="lobby-header">
+          <div>
+            <h2 class="lobby-title">Fin du cours !</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted)">Classement final de la classe</p>
+          </div>
+          <span id="results-cup-badge" class="count-pill tabular">Verre : 0%</span>
+        </div>
+
+        <div id="results-podium" class="podium-grid"></div>
+        <ul id="results-list" class="results-list"></ul>
+
+        <div class="lobby-footer">
+          <button id="leave-results-btn" class="btn btn-ghost" type="button">Menu principal</button>
+          <span id="results-wait-msg" class="wait-msg hidden">En attente de l'hôte...</span>
+          <button id="restart-game-btn" class="btn btn-primary hidden" style="width: auto; min-width: 170px" type="button">
+            Rejouer
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

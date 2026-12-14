@@ -1,0 +1,28 @@
+{
+  "name": "sp-cup",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n server,client -c cyan,green \"tsx watch server/index.ts\" \"vite client\"",
+    "build": "tsc --noEmit && vite build client --outDir ../dist/client",
+    "start": "tsx server/index.ts",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "three": "^0.172.0",
+    "tsx": "^4.19.3",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/three": "^0.172.0",
+    "@types/ws": "^8.5.14",
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

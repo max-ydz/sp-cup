@@ -1,0 +1,134 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { WebSocketServer, type WebSocket } from 'ws';
+import type { ClientMessage, ServerMessage } from '../shared/protocol.js';
+import type { GameRoom } from './GameRoom.js';
+import { RoomManager } from './RoomManager.js';
+
+const PORT = Number(process.env.PORT || 3001);
+const DIST_CLIENT_DIR = path.resolve(process.cwd(), 'dist/client');
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+};
+
+const server = http.createServer((req, res) => {
+  if (req.url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+
+  if (fs.existsSync(DIST_CLIENT_DIR)) {
+    const reqPath = (req.url || '/').split('?')[0];
+    const safeRel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
+    const fullPath = path.resolve(DIST_CLIENT_DIR, safeRel);
+
+    if (fullPath.startsWith(DIST_CLIENT_DIR) && fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
+      const ext = path.extname(fullPath);
+      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      fs.createReadStream(fullPath).pipe(res);
+      return;
+    }
+
+    const indexPath = path.join(DIST_CLIENT_DIR, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      fs.createReadStream(indexPath).pipe(res);
+      return;
+    }
+  }
+
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('Sp..Cup WebSocket server running');
+});
+
+const wss = new WebSocketServer({ server, path: '/ws' });
+const roomManager = new RoomManager();
+
+function sendError(ws: WebSocket, message: string): void {
+  const payload: ServerMessage = { type: 'error', message };
+  if (ws.readyState === ws.OPEN) {
+    ws.send(JSON.stringify(payload));
+  }
+}
+
+wss.on('connection', (ws) => {
+  const playerId = randomUUID();
+  let currentRoom: GameRoom | null = null;
+
+  ws.on('message', (raw) => {
+    let msg: ClientMessage;
+    try {
+      msg = JSON.parse(raw.toString()) as ClientMessage;
+    } catch {
+      sendError(ws, 'Message invalide');
+      return;
+    }
+
+    if (msg.type === 'create_room') {
+      if (currentRoom) {
+        currentRoom.removePlayer(playerId);
+      }
+      const room = roomManager.createRoom();
+      const added = room.addPlayer(playerId, msg.name, ws);
+      if (!added) {
+        sendError(ws, 'Impossible de rejoindre la salle');
+        return;
+      }
+      currentRoom = room;
+      return;
+    }
+
+    if (msg.type === 'join_room') {
+      const room = roomManager.getRoom(msg.code);
+      if (!room) {
+        sendError(ws, `Salle "${msg.code.toUpperCase()}" introuvable.`);
+        return;
+      }
+      if (currentRoom) {
+        currentRoom.removePlayer(playerId);
+      }
+      const added = room.addPlayer(playerId, msg.name, ws);
+      if (!added) {
+        sendError(ws, 'La salle est pleine (12/12).');
+        return;
+      }
+      currentRoom = room;
+      return;
+    }
+
+    if (!currentRoom) {
+      sendError(ws, 'Tu dois rejoindre une salle d’abord.');
+      return;
+    }
+
+    if (msg.type === 'start_game') {
+      currentRoom.startGame(playerId);
+    } else if (msg.type === 'restart_game') {
+      currentRoom.restartGame(playerId);
+    } else if (msg.type === 'player_input') {
+      currentRoom.handleInput(playerId, msg.yaw, msg.pitch, msg.isFiring);
+    }
+  });
+
+  ws.on('close', () => {
+    if (currentRoom) {
+      currentRoom.removePlayer(playerId);
+      currentRoom = null;
+    }
+  });
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`[Sp..Cup] Server listening on http://0.0.0.0:${PORT}`);
+});
