@@ -27,9 +27,23 @@
                 <path d="M12 2v3" />
               </svg>
             </div>
-            <div>
+            <div style="flex:1">
               <h1 class="brand-title">Sp..Cup</h1>
               <span class="pill-tag">1–12 joueurs · Équidistance 8.5m</span>
+            </div>
+            <div class="menu-top-actions">
+              <button id="open-profile-btn" class="btn btn-ghost btn-icon" type="button" title="Profil & Cosmétiques">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                </svg>
+                <span id="menu-profile-badge">Niv. 1</span>
+              </button>
+              <button id="open-settings-btn" class="btn btn-ghost btn-icon" type="button" aria-label="Paramètres & Accessibilité">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+              </button>
             </div>
           </div>
 
@@ -71,34 +85,31 @@
           </div>
         </div>
 
-        <aside class="menu-col menu-col-right" aria-label="Règles et réglages">
+        <aside class="menu-col menu-col-right" aria-label="Nouveautés et réglages rapides">
           <div>
-            <h2 class="section-title">Règles du cours</h2>
+            <h2 class="section-title">Nouveautés & Règles</h2>
             <div class="rules-list">
               <div class="rule-item">
                 <div class="rule-icon" aria-hidden="true">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="9" />
-                    <line x1="12" y1="3" x2="12" y2="7" />
-                    <line x1="12" y1="17" x2="12" y2="21" />
-                    <line x1="3" y1="12" x2="7" y2="12" />
-                    <line x1="17" y1="12" x2="21" y2="12" />
+                    <circle cx="12" cy="12" r="3" />
                   </svg>
                 </div>
                 <div class="rule-text">
-                  <strong>Visée balistique équitable</strong>
-                  <span>Tous les bureaux sont à exactement 8.5m du verre. Compense la gravité !</span>
+                  <strong>Combos, Précision & Objectifs</strong>
+                  <span>Enchaîne les Tirs Parfaits (x3.0), alterne les objectifs de manche et remplis le verre !</span>
                 </div>
               </div>
               <div class="rule-item">
                 <div class="rule-icon green" aria-hidden="true">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                   </svg>
                 </div>
                 <div class="rule-text">
-                  <strong>Remplis le verre du prof</strong>
-                  <span>Maintiens Clic gauche ou Espace pour projeter du liquide blanc.</span>
+                  <strong>Pouvoirs Actifs & Coop</strong>
+                  <span>Active ton pouvoir ([E]) et collabore pour chasser le pigeon ou désamorcer le Creeper !</span>
                 </div>
               </div>
               <div class="rule-item">
@@ -109,15 +120,15 @@
                   </svg>
                 </div>
                 <div class="rule-text">
-                  <strong>Compétences, Libido & Évènements</strong>
-                  <span>Gère ta barre de Libido, remplis le verre pour monter de manche, et vise pigeons, directrice ou camarades !</span>
+                  <strong>Attention au Prof</strong>
+                  <span>Relâche au signal (!), gère ta Libido et méfie-toi de la Directrice et des camarades.</span>
                 </div>
               </div>
             </div>
           </div>
 
           <div class="settings-box">
-            <h2 class="section-title" style="margin-bottom: 0">Réglages rapides</h2>
+            <h2 class="section-title" style="margin-bottom: 0">Audio & Visée rapide</h2>
             <div class="setting-row">
               <span>Effets sonores</span>
               <button id="sfx-toggle-btn" class="btn btn-ghost btn-icon" type="button" aria-pressed="true">
@@ -134,7 +145,7 @@
               </button>
             </div>
             <div class="setting-row">
-              <label for="sensitivity-slider">Sensibilité souris (<span id="sensitivity-value" class="tabular">1.0x</span>)</label>
+              <label for="sensitivity-slider">Sensibilité (<span id="sensitivity-value" class="tabular">1.0x</span>)</label>
               <input id="sensitivity-slider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
             </div>
           </div>
@@ -142,15 +153,79 @@
       </section>
     </main>
 
+    <!-- Modal Profil & Cosmétiques -->
+    <div id="profile-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Profil et Cosmétiques">
+      <div class="glass-panel modal-card">
+        <div class="lobby-header">
+          <div>
+            <h2 class="lobby-title">Profil & Cosmétiques</h2>
+            <p class="modal-sub">Progression locale · Cosmétiques purement esthétiques</p>
+          </div>
+          <button id="close-profile-btn" class="btn btn-ghost btn-icon" type="button">Fermer</button>
+        </div>
+        <div id="profile-content" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Modal Paramètres & Accessibilité -->
+    <div id="settings-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Paramètres et Accessibilité">
+      <div class="glass-panel modal-card">
+        <div class="lobby-header">
+          <div>
+            <h2 class="lobby-title">Accessibilité & Contrôles</h2>
+            <p class="modal-sub">Confort visuel, audio séparé et remappage clavier</p>
+          </div>
+          <button id="close-settings-btn" class="btn btn-ghost btn-icon" type="button">Fermer</button>
+        </div>
+        <div class="modal-body settings-modal-grid">
+          <div class="setting-row">
+            <label for="opt-fov">Champ de vision FOV (<span id="opt-fov-val" class="tabular">65°</span>)</label>
+            <input id="opt-fov" type="range" min="55" max="90" step="1" value="65" />
+          </div>
+          <div class="setting-row">
+            <label for="opt-sfx">Volume Effets (<span id="opt-sfx-val" class="tabular">85%</span>)</label>
+            <input id="opt-sfx" type="range" min="0" max="1" step="0.05" value="0.85" />
+          </div>
+          <div class="setting-row">
+            <label for="opt-music">Volume Musique (<span id="opt-music-val" class="tabular">25%</span>)</label>
+            <input id="opt-music" type="range" min="0" max="1" step="0.05" value="0.25" />
+          </div>
+          <label class="toggle-row">
+            <span>Inverser l'axe vertical (Y)</span>
+            <input id="opt-invert-y" type="checkbox" />
+          </label>
+          <label class="toggle-row">
+            <span>Guide de trajectoire 3D</span>
+            <input id="opt-trajectory" type="checkbox" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Réduire secousses & flashs (confort)</span>
+            <input id="opt-reduced" type="checkbox" />
+          </label>
+          <div class="setting-row">
+            <span>Touche de tir secondaire</span>
+            <button id="rebind-fire-btn" class="btn btn-ghost btn-icon" type="button">Espace</button>
+          </div>
+          <div class="setting-row">
+            <span>Touche Pouvoir Actif</span>
+            <button id="rebind-power-btn" class="btn btn-ghost btn-icon" type="button">E</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Lobby -->
     <section id="lobby-overlay" class="overlay hidden" aria-label="Salle d'attente">
-      <div class="glass-panel lobby-card">
+      <div class="glass-panel lobby-card lobby-wide">
         <div class="lobby-header">
           <div>
             <h2 class="lobby-title">Salle de classe</h2>
-            <p style="font-size: 0.85rem; color: var(--text-muted)">Partage le code pour inviter tes camarades</p>
+            <p style="font-size: 0.85rem; color: var(--text-muted)">Votez les règles et choisissez votre pouvoir actif</p>
           </div>
-          <span id="lobby-count" class="count-pill tabular">1 / 12 élèves</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button id="toggle-spectator-btn" class="btn btn-ghost btn-icon" type="button">Mode Spectateur : Non</button>
+            <span id="lobby-count" class="count-pill tabular">1 / 12 élèves</span>
+          </div>
         </div>
 
         <div class="code-bar">
@@ -167,7 +242,19 @@
           </button>
         </div>
 
-        <div id="lobby-seats-grid" class="seats-grid"></div>
+        <div class="lobby-split">
+          <div>
+            <div class="section-title" style="margin-bottom:8px">Places (12 max)</div>
+            <div id="lobby-seats-grid" class="seats-grid"></div>
+          </div>
+          <div class="lobby-side">
+            <div class="section-title" style="margin-bottom:8px">Vote des règles</div>
+            <div id="lobby-rules-panel" class="rules-vote-panel"></div>
+
+            <div class="section-title" style="margin:12px 0 8px">Pouvoir actif</div>
+            <div id="lobby-powers-panel" class="powers-select-grid"></div>
+          </div>
+        </div>
 
         <div class="lobby-footer">
           <button id="leave-lobby-btn" class="btn btn-ghost" type="button">Quitter</button>
@@ -202,6 +289,13 @@
         <strong id="hud-timer" class="timer-value tabular">90s</strong>
         <span id="hud-round-chip" class="hud-round-chip tabular">Manche 1</span>
         <span id="hud-room-code" class="hud-code-chip tabular">----</span>
+        <span id="hud-ping" class="hud-ping-chip tabular">-- ms</span>
+        <button id="hud-settings-btn" class="btn btn-ghost btn-quick-exit" type="button" aria-label="Paramètres">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
         <button id="hud-quick-leave-btn" class="btn btn-ghost btn-quick-exit" type="button" aria-label="Quitter la partie">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -211,11 +305,32 @@
         </button>
       </div>
 
+      <!-- Objectif de manche -->
+      <div id="hud-objective-card" class="hud-glass hud-objective-card">
+        <div class="obj-head">
+          <span id="obj-title" class="obj-title">Remplir le verre</span>
+          <span id="obj-progress-label" class="obj-prog tabular">0 / 100</span>
+        </div>
+        <div class="obj-track"><div id="obj-fill" class="obj-fill"></div></div>
+      </div>
+
       <div id="teacher-banner" class="teacher-banner state-writing">
         <span id="teacher-state-text">Prof : écrit au tableau (TIREZ !)</span>
       </div>
 
       <div id="event-banner" class="event-banner hidden" role="status"></div>
+      <div id="coop-progress-bar" class="coop-progress-bar hidden">
+        <span id="coop-label">Coop</span>
+        <div class="coop-track"><div id="coop-fill" class="coop-fill"></div></div>
+      </div>
+
+      <div id="spectator-banner" class="spectator-banner hidden">
+        MODE SPECTATEUR — Tu rejoins automatiquement à la manche suivante !
+      </div>
+
+      <div id="reconnect-banner" class="penalty-banner hidden" role="status">
+        Connexion perdue · Reconnexion automatique en cours...
+      </div>
 
       <div id="penalty-banner" class="penalty-banner hidden" role="status">
         GRILLÉ ! -8 pts · Bloqué 2.5s
@@ -242,6 +357,8 @@
         <ul id="hud-scoreboard" class="hud-scoreboard"></ul>
       </aside>
 
+      <div id="hud-feed" class="hud-feed" aria-live="polite"></div>
+
       <div class="hud-glass hud-me-card">
         <div class="me-top-row">
           <span id="hud-me-dot" class="seat-dot" style="background: #22c55e; color: #22c55e"></span>
@@ -249,8 +366,12 @@
             <div style="display:flex;align-items:center;gap:6px">
               <span id="hud-me-seat" style="font-size: 0.74rem; color: var(--text-muted)">Place #1</span>
               <span id="hud-me-level" class="level-chip tabular">Niv. 0</span>
+              <span id="hud-combo-chip" class="combo-chip tabular">x1.0</span>
             </div>
-            <div class="me-score-val tabular"><span id="hud-my-score">0</span> <span style="font-size: 0.78rem; color: var(--text-secondary); font-weight: 600">gouttes</span></div>
+            <div class="me-score-val tabular">
+              <span id="hud-my-score">0</span>
+              <span style="font-size: 0.74rem; color: var(--text-secondary); font-weight: 600">pts · <span id="hud-accuracy">0%</span> préc.</span>
+            </div>
           </div>
         </div>
         <div class="libido-wrap">
@@ -262,6 +383,11 @@
             <div id="libido-fill" class="libido-fill"></div>
           </div>
         </div>
+        <button id="power-widget" class="power-widget" type="button">
+          <span id="power-key-badge" class="skill-hotkey">[E]</span>
+          <span id="power-name-label" class="power-name">Jet Concentré</span>
+          <span id="power-status-label" class="power-status tabular">PRÊT</span>
+        </button>
       </div>
 
       <div class="reticle-wrap" aria-hidden="true">
@@ -285,7 +411,7 @@
           <rect x="6" y="3" width="12" height="18" rx="6" />
           <line x1="12" y1="7" x2="12" y2="11" />
         </svg>
-        <span>Clique sur l'écran pour viser · Clic gauche ou Espace pour tirer</span>
+        <span id="lock-hint-text">Clique pour viser · Tirer (Clic/Espace) · Pouvoir (E)</span>
         <button id="hud-leave-btn" class="btn btn-ghost btn-icon" type="button">Quitter</button>
       </div>
 
@@ -293,6 +419,9 @@
         <div id="mobile-aim-hint" class="hud-glass mobile-aim-hint hidden">
           Glisse sur l'écran pour viser
         </div>
+        <button id="mobile-power-btn" class="mobile-power-btn" type="button" aria-label="Activer pouvoir">
+          <span>POUVOIR</span>
+        </button>
         <button id="mobile-fire-btn" class="mobile-fire-btn" type="button" aria-label="Maintenir pour tirer">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
@@ -304,23 +433,24 @@
 
     <!-- Résultats -->
     <section id="results-overlay" class="overlay hidden" aria-label="Fin du cours">
-      <div class="glass-panel results-card">
+      <div class="glass-panel results-card results-wide">
         <div class="lobby-header">
           <div>
             <h2 class="lobby-title">Fin du cours !</h2>
-            <p style="font-size: 0.85rem; color: var(--text-muted)">Classement final de la classe</p>
+            <p style="font-size: 0.85rem; color: var(--text-muted)">Podium et distinctions de la classe</p>
           </div>
-          <span id="results-cup-badge" class="count-pill tabular">Verre : 0%</span>
+          <span id="results-cup-badge" class="count-pill tabular">Manche 1 · Verre 0%</span>
         </div>
 
         <div id="results-podium" class="podium-grid"></div>
+        <div id="results-awards" class="awards-grid"></div>
         <ul id="results-list" class="results-list"></ul>
 
         <div class="lobby-footer">
           <button id="leave-results-btn" class="btn btn-ghost" type="button">Menu principal</button>
-          <span id="results-wait-msg" class="wait-msg hidden">En attente de l'hôte...</span>
-          <button id="restart-game-btn" class="btn btn-primary hidden" style="width: auto; min-width: 170px" type="button">
-            Rejouer
+          <button id="vote-rematch-btn" class="btn btn-secondary" type="button">Voter la revanche (0/1)</button>
+          <button id="restart-game-btn" class="btn btn-primary hidden" style="width: auto; min-width: 165px" type="button">
+            Relancer (Hôte)
           </button>
         </div>
       </div>

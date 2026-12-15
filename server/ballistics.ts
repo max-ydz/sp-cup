@@ -3,6 +3,7 @@ import {
   CUP_POS,
   CUP_RADIUS,
   GRAVITY,
+  PERFECT_HIT_RADIUS_RATIO,
   TEACHER_HIT_MAX_Y,
   TEACHER_HIT_MIN_Y,
   TEACHER_HIT_RADIUS,
@@ -19,10 +20,13 @@ export interface ServerProjectile {
   vy: number;
   vz: number;
   age: number;
+  wasPerfectHit?: boolean;
+  homingCup?: boolean;
+  focused?: boolean;
 }
 
 export interface DynamicHitTarget {
-  kind: 'hit_player' | 'hit_pigeon' | 'hit_director';
+  kind: 'hit_player' | 'hit_pigeon' | 'hit_director' | 'hit_bonus_target' | 'hit_creeper';
   id: string;
   x: number;
   z: number;
@@ -36,7 +40,8 @@ export function createProjectile(
   seatIndex: number,
   yaw: number,
   pitch: number,
-  speedMultiplier = 1.0
+  speedMultiplier = 1.0,
+  options?: { homingCup?: boolean; focused?: boolean }
 ): ServerProjectile {
   const seat = getSeatTransform(seatIndex);
   const pos = getMuzzleWorldPosition(seat, yaw, pitch);
@@ -51,6 +56,8 @@ export function createProjectile(
     vy: vel.y * speedMultiplier,
     vz: vel.z * speedMultiplier,
     age: 0,
+    homingCup: options?.homingCup,
+    focused: options?.focused,
   };
 }
 
@@ -59,7 +66,10 @@ export type ProjectileStepResult =
   | 'hit_cup'
   | 'hit_teacher'
   | 'expired'
-  | { kind: 'hit_player' | 'hit_pigeon' | 'hit_director'; targetId: string };
+  | {
+      kind: 'hit_player' | 'hit_pigeon' | 'hit_director' | 'hit_bonus_target' | 'hit_creeper';
+      targetId: string;
+    };
 
 export function stepProjectile(
   p: ServerProjectile,
@@ -69,6 +79,20 @@ export function stepProjectile(
   const prevX = p.x;
   const prevY = p.y;
   const prevZ = p.z;
+
+  if (p.homingCup && p.y >= CUP_POS.y) {
+    const dx = CUP_POS.x - p.x;
+    const dz = CUP_POS.z - p.z;
+    const horizDist = Math.hypot(dx, dz);
+    if (horizDist < 1.35 && horizDist > 0.02) {
+      const speed = Math.hypot(p.vx, p.vz) || 8;
+      const pull = Math.min(1, dt * 10);
+      p.vx += ((dx / horizDist) * speed - p.vx) * pull;
+      p.vz += ((dz / horizDist) * speed - p.vz) * pull;
+      const targetVy = (CUP_POS.y + CUP_HEIGHT * 0.85 - p.y) * 3.5;
+      p.vy += (targetVy - p.vy) * Math.min(1, dt * 4);
+    }
+  }
 
   p.x += p.vx * dt;
   p.y += p.vy * dt - 0.5 * GRAVITY * dt * dt;
@@ -84,19 +108,27 @@ export function stepProjectile(
     const t = (cupTopY - prevY) / (p.y - prevY || -1e-6);
     const hitX = prevX + (p.x - prevX) * t;
     const hitZ = prevZ + (p.z - prevZ) * t;
-    if (Math.hypot(hitX - CUP_POS.x, hitZ - CUP_POS.z) <= CUP_RADIUS) {
+    const radialDist = Math.hypot(hitX - CUP_POS.x, hitZ - CUP_POS.z);
+    if (radialDist <= CUP_RADIUS) {
+      if (radialDist <= CUP_RADIUS * PERFECT_HIT_RADIUS_RATIO) {
+        p.wasPerfectHit = true;
+      }
       return 'hit_cup';
     }
   }
 
   // Also check if droplet is inside the cup cylinder
   if (p.y >= cupBottomY && p.y <= cupTopY) {
-    if (Math.hypot(p.x - CUP_POS.x, p.z - CUP_POS.z) <= CUP_RADIUS) {
+    const radialDist = Math.hypot(p.x - CUP_POS.x, p.z - CUP_POS.z);
+    if (radialDist <= CUP_RADIUS) {
+      if (radialDist <= CUP_RADIUS * PERFECT_HIT_RADIUS_RATIO) {
+        p.wasPerfectHit = true;
+      }
       return 'hit_cup';
     }
   }
 
-  // Check dynamic targets (pigeon, director, other players)
+  // Check dynamic targets (pigeon, director, creeper, bonus targets, other players)
   for (const tgt of targets) {
     if (tgt.kind === 'hit_player' && tgt.id === p.playerId) continue;
     if (p.y >= tgt.minY && p.y <= tgt.maxY) {
@@ -106,7 +138,7 @@ export function stepProjectile(
     }
   }
 
-  // Check teacher collision: segment crossing z = TEACHER_POS.z or current point inside cylinder
+  // Check teacher collision
   if ((prevZ - TEACHER_POS.z) * (p.z - TEACHER_POS.z) <= 0 && Math.abs(p.z - prevZ) > 1e-6) {
     const t = (TEACHER_POS.z - prevZ) / (p.z - prevZ);
     const ix = prevX + (p.x - prevX) * t;

@@ -1,28 +1,24 @@
-const STORAGE_KEY = 'spcup_sfx';
-
 export class SoundEffects {
   private ctx: AudioContext | null = null;
-  private enabled: boolean;
+  private sfxVolume = 0.85;
+  private musicVolume = 0.25;
   private lastSquirtAt = 0;
+  private musicTimer: number | null = null;
+  private musicStep = 0;
 
-  constructor() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    this.enabled = saved !== 'false';
-  }
-
-  isEnabled(): boolean {
-    return this.enabled;
-  }
-
-  setEnabled(value: boolean): void {
-    this.enabled = value;
-    localStorage.setItem(STORAGE_KEY, String(value));
+  setVolumes(sfxVol: number, musicVol: number): void {
+    this.sfxVolume = Math.max(0, Math.min(1, sfxVol));
+    this.musicVolume = Math.max(0, Math.min(1, musicVol));
+    if (this.musicVolume <= 0.01) {
+      this.stopAmbientMusic();
+    }
   }
 
   private ensureContext(): AudioContext | null {
-    if (!this.enabled) return null;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
@@ -32,9 +28,46 @@ export class SoundEffects {
     return this.ctx;
   }
 
+  startAmbientMusic(): void {
+    if (this.musicVolume <= 0.01 || this.musicTimer !== null) return;
+    const notes = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 349.23];
+    this.musicTimer = window.setInterval(() => {
+      if (this.musicVolume <= 0.01 || document.hidden) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+
+      const freq = notes[this.musicStep % notes.length];
+      this.musicStep += 1;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.045 * this.musicVolume, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.5);
+    }, 520);
+  }
+
+  stopAmbientMusic(): void {
+    if (this.musicTimer !== null) {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+
+  private vol(base: number): number {
+    return base * this.sfxVolume;
+  }
+
   playClick(): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
+    this.startAmbientMusic();
 
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
@@ -42,14 +75,15 @@ export class SoundEffects {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(620, now);
     osc.frequency.exponentialRampToValueAtTime(880, now + 0.055);
-    gain.gain.setValueAtTime(0.06, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    gain.gain.setValueAtTime(this.vol(0.06), now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.065);
   }
 
   playSquirt(): void {
+    if (this.sfxVolume <= 0.01) return;
     const nowMs = performance.now();
     if (nowMs - this.lastSquirtAt < 95) return;
     this.lastSquirtAt = nowMs;
@@ -64,14 +98,15 @@ export class SoundEffects {
     const base = 320 + Math.random() * 60;
     osc.frequency.setValueAtTime(base, now);
     osc.frequency.exponentialRampToValueAtTime(160, now + 0.045);
-    gain.gain.setValueAtTime(0.035, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    gain.gain.setValueAtTime(this.vol(0.035), now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.055);
   }
 
-  playCupHit(): void {
+  playCupHit(perfect = false): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -79,17 +114,56 @@ export class SoundEffects {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    const startFreq = 500 + Math.random() * 90;
+    const startFreq = perfect ? 780 : 500 + Math.random() * 90;
     osc.frequency.setValueAtTime(startFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(startFreq * 1.85, now + 0.09);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    osc.frequency.exponentialRampToValueAtTime(startFreq * 1.9, now + 0.09);
+    gain.gain.setValueAtTime(this.vol(perfect ? 0.11 : 0.08), now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.105);
+    osc.stop(now + 0.115);
+  }
+
+  playPowerActivate(): void {
+    if (this.sfxVolume <= 0.01) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [440, 660, 990].forEach((freq, i) => {
+      const t = now + i * 0.05;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(this.vol(0.08), t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.15);
+    });
+  }
+
+  playCoopSuccess(): void {
+    if (this.sfxVolume <= 0.01) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [523, 659, 784, 1046].forEach((freq, i) => {
+      const t = now + i * 0.06;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(this.vol(0.09), t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.17);
+    });
   }
 
   playWarning(): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -100,8 +174,8 @@ export class SoundEffects {
       const gain = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.09, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.085);
+      gain.gain.setValueAtTime(this.vol(0.09), start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.085);
       osc.connect(gain).connect(ctx.destination);
       osc.start(start);
       osc.stop(start + 0.09);
@@ -109,6 +183,7 @@ export class SoundEffects {
   }
 
   playPenalty(): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -119,8 +194,8 @@ export class SoundEffects {
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(freq, now);
       osc.frequency.linearRampToValueAtTime(freq * 0.85, now + 0.3);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      gain.gain.setValueAtTime(this.vol(0.06), now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
       osc.connect(gain).connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.33);
@@ -128,32 +203,31 @@ export class SoundEffects {
   }
 
   playTeacherHit(wokeUp: boolean): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
-    // Wet thud
     const splat = ctx.createOscillator();
     const splatGain = ctx.createGain();
     splat.type = 'sine';
     splat.frequency.setValueAtTime(240, now);
     splat.frequency.exponentialRampToValueAtTime(85, now + 0.08);
-    splatGain.gain.setValueAtTime(0.09, now);
-    splatGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    splatGain.gain.setValueAtTime(this.vol(0.09), now);
+    splatGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
     splat.connect(splatGain).connect(ctx.destination);
     splat.start(now);
     splat.stop(now + 0.095);
 
     if (wokeUp) {
-      // Startled wake-up stinger
       [540, 1080].forEach((freq, idx) => {
         const start = now + idx * 0.065;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.09, start);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.1);
+        gain.gain.setValueAtTime(this.vol(0.09), start);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.1);
         osc.connect(gain).connect(ctx.destination);
         osc.start(start);
         osc.stop(start + 0.11);
@@ -162,6 +236,7 @@ export class SoundEffects {
   }
 
   playDrinkGulp(): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -173,8 +248,8 @@ export class SoundEffects {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(190, start);
       osc.frequency.exponentialRampToValueAtTime(420, start + 0.09);
-      gain.gain.setValueAtTime(0.08, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.11);
+      gain.gain.setValueAtTime(this.vol(0.08), start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.11);
       osc.connect(gain).connect(ctx.destination);
       osc.start(start);
       osc.stop(start + 0.12);
@@ -182,6 +257,7 @@ export class SoundEffects {
   }
 
   playSkillPick(): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -192,8 +268,8 @@ export class SoundEffects {
       const gain = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.075, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.12);
+      gain.gain.setValueAtTime(this.vol(0.075), start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.12);
       osc.connect(gain).connect(ctx.destination);
       osc.start(start);
       osc.stop(start + 0.13);
@@ -201,6 +277,7 @@ export class SoundEffects {
   }
 
   playScreenSplat(): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -210,14 +287,15 @@ export class SoundEffects {
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(360, now);
     osc.frequency.exponentialRampToValueAtTime(72, now + 0.16);
-    gain.gain.setValueAtTime(0.09, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    gain.gain.setValueAtTime(this.vol(0.09), now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.19);
   }
 
   playDirectorIntro(): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -228,8 +306,8 @@ export class SoundEffects {
       const gain = ctx.createGain();
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.065, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+      gain.gain.setValueAtTime(this.vol(0.065), start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.25);
       osc.connect(gain).connect(ctx.destination);
       osc.start(start);
       osc.stop(start + 0.26);
@@ -237,6 +315,7 @@ export class SoundEffects {
   }
 
   playPigeonCoo(): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -248,8 +327,8 @@ export class SoundEffects {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(740, start);
       osc.frequency.exponentialRampToValueAtTime(590, start + 0.08);
-      gain.gain.setValueAtTime(0.055, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.09);
+      gain.gain.setValueAtTime(this.vol(0.055), start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.09);
       osc.connect(gain).connect(ctx.destination);
       osc.start(start);
       osc.stop(start + 0.1);
@@ -257,6 +336,7 @@ export class SoundEffects {
   }
 
   playCreeperFuse(): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -277,9 +357,9 @@ export class SoundEffects {
     filter.frequency.exponentialRampToValueAtTime(5200, now + 1.4);
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.02, now);
-    gain.gain.linearRampToValueAtTime(0.11, now + 1.35);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+    gain.gain.setValueAtTime(this.vol(0.02), now);
+    gain.gain.linearRampToValueAtTime(this.vol(0.11), now + 1.35);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.45);
 
     noise.connect(filter).connect(gain).connect(ctx.destination);
     noise.start(now);
@@ -287,6 +367,7 @@ export class SoundEffects {
   }
 
   playMinecraftExplosion(): void {
+    if (this.sfxVolume <= 0.01) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -307,8 +388,8 @@ export class SoundEffects {
     filter.frequency.exponentialRampToValueAtTime(90, now + 0.6);
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.24, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
+    gain.gain.setValueAtTime(this.vol(0.24), now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.64);
 
     noise.connect(filter).connect(gain).connect(ctx.destination);
     noise.start(now);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CUP_HEIGHT, CUP_POS, CUP_RADIUS } from '@shared/constants';
+import type { CucumberSkinId } from '@shared/skills';
 
 export interface CupRig {
   group: THREE.Group;
@@ -418,6 +419,53 @@ export class AssetFactory {
     });
 
     return lenScale;
+  }
+
+  applyCucumberSkin(targetGroup: THREE.Group, skin: CucumberSkinId): void {
+    targetGroup.traverse((obj) => {
+      if (!(obj as THREE.Mesh).isMesh || !obj.name.startsWith('Cucumber')) return;
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.material) return;
+      if (!mesh.userData.baseColor) {
+        const orig = mesh.material as THREE.MeshStandardMaterial;
+        mesh.userData.baseColor = orig.color ? orig.color.getHex() : 0x2f855a;
+      }
+      const mat = (mesh.material as THREE.Material).clone() as THREE.MeshStandardMaterial;
+      if (skin === 'classic') {
+        mat.color?.setHex(mesh.userData.baseColor as number);
+        mat.metalness = 0.05;
+        mat.roughness = 0.45;
+        mat.emissive?.setHex(0x000000);
+        mat.emissiveIntensity = 0;
+        mat.transparent = false;
+        mat.opacity = 1;
+      } else if (skin === 'golden') {
+        mat.color?.setHex(0xfacc15);
+        mat.metalness = 0.85;
+        mat.roughness = 0.2;
+        mat.emissive?.setHex(0x854d0e);
+        mat.emissiveIntensity = 0.18;
+      } else if (skin === 'neon') {
+        mat.color?.setHex(0x06b6d4);
+        mat.metalness = 0.2;
+        mat.roughness = 0.25;
+        mat.emissive?.setHex(0x22d3ee);
+        mat.emissiveIntensity = 0.65;
+      } else if (skin === 'magma') {
+        mat.color?.setHex(0xea580c);
+        mat.metalness = 0.15;
+        mat.roughness = 0.55;
+        mat.emissive?.setHex(0xf97316);
+        mat.emissiveIntensity = 0.7;
+      } else if (skin === 'diamond') {
+        mat.color?.setHex(0xbae6fd);
+        mat.metalness = 0.35;
+        mat.roughness = 0.08;
+        mat.emissive?.setHex(0x38bdf8);
+        mat.emissiveIntensity = 0.35;
+      }
+      mesh.material = mat;
+    });
   }
 
   createPigeonActor(): LoadedActorAsset {

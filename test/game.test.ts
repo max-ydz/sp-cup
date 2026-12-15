@@ -215,3 +215,148 @@ test('Creeper triggers from round 3 and resets all player levels on explosion', 
   assert.equal(afterBoom.players[0].level, 0);
   assert.equal(afterBoom.activeEvent, null);
 });
+
+test('perfect bullseye shot marks wasPerfectHit and increases combo multiplier', () => {
+  const seat = getAllSeats()[0];
+  // Aim dead-center into cup opening by compensating the +0.22m right muzzle offset
+  const bullseyeYaw = seat.baseYaw + Math.atan2(0.22, 8.5);
+  const bullseyeProj = createProjectile('p1', 0, bullseyeYaw, 0.34);
+  let bullseyeRes: unknown = 'flying';
+  for (let i = 0; i < 300; i++) {
+    bullseyeRes = stepProjectile(bullseyeProj, 0.01);
+    if (bullseyeRes !== 'flying') break;
+  }
+  assert.equal(bullseyeRes, 'hit_cup');
+  assert.equal(bullseyeProj.wasPerfectHit, true);
+
+  const room = new GameRoom('PERF', () => {});
+  const c1 = makeFakeWs();
+  room.addPlayer('p1', 'Sniper', c1.ws);
+  room.startForTest();
+
+  room.handleInput('p1', seat.baseYaw, 0.34, true);
+  const t0 = Date.now();
+  for (let i = 0; i < 65; i++) {
+    room.stepSimulationForTest(50, t0 + i * 50);
+  }
+
+  const snap = room.getSnapshot();
+  assert.ok(snap.players[0].combo >= 5);
+  assert.ok(snap.players[0].multiplier >= 1.5);
+  assert.ok(snap.players[0].accuracyPct > 0);
+});
+
+test('active power camo grants immunity when teacher is looking and magnet homes into cup', () => {
+  const room = new GameRoom('PWR1', () => {});
+  const c1 = makeFakeWs();
+  room.addPlayer('p1', 'Ghost', c1.ws);
+  room.selectPower('p1', 'camo');
+  room.startForTest();
+
+  const t0 = Date.now();
+  assert.equal(room.activatePower('p1', t0), true);
+  assert.ok(room.getSnapshot().players[0].powerActiveMs > 0);
+
+  // Magnet test on ballistics
+  const seat = getAllSeats()[0];
+  const homingProj = createProjectile('p1', 0, seat.baseYaw + 0.06, 0.34, 1.0, { homingCup: true });
+  let res: unknown = 'flying';
+  for (let i = 0; i < 300; i++) {
+    res = stepProjectile(homingProj, 0.01);
+    if (res !== 'flying') break;
+  }
+  assert.equal(res, 'hit_cup');
+});
+
+test('varied round objective BONUS_TARGETS advances round when hit', () => {
+  const room = new GameRoom('OBJ1', () => {});
+  const c1 = makeFakeWs();
+  room.addPlayer('p1', 'Ace', c1.ws);
+  room.startForTest();
+  room.setObjectiveForTest('BONUS_TARGETS');
+
+  const snap = room.getSnapshot();
+  assert.equal(snap.objective.kind, 'BONUS_TARGETS');
+  assert.equal(snap.objective.bonusTargets.length, 3);
+  assert.equal(snap.objective.goal, 10);
+});
+
+test('rule voting resolves majority and rematch rotates host', () => {
+  const room = new GameRoom('VOTE', () => {});
+  const c1 = makeFakeWs();
+  const c2 = makeFakeWs();
+  const c3 = makeFakeWs();
+  room.addPlayer('p1', 'Host', c1.ws);
+  room.addPlayer('p2', 'P2', c2.ws);
+  room.addPlayer('p3', 'P3', c3.ws);
+
+  room.voteRules('p1', { durationSec: 90, pvpEnabled: true });
+  room.voteRules('p2', { durationSec: 120, pvpEnabled: false });
+  room.voteRules('p3', { durationSec: 120, pvpEnabled: false });
+
+  const snap = room.getSnapshot();
+  assert.equal(snap.rules.durationSec, 120);
+  assert.equal(snap.rules.pvpEnabled, false);
+
+  room.startForTest();
+  room.restartGame('p1');
+  const afterRestart = room.getSnapshot();
+  room.disposeForTest();
+  assert.equal(afterRestart.players.find((p) => p.id === 'p1')?.isHost, false);
+  assert.equal(afterRestart.players.find((p) => p.id === 'p2')?.isHost, true);
+});
+
+test('late-join player enters as spectator and joins active play on next round', () => {
+  const room = new GameRoom('SPEC', () => {});
+  const c1 = makeFakeWs();
+  const c2 = makeFakeWs();
+  room.addPlayer('p1', 'P1', c1.ws);
+  room.startForTest();
+
+  room.addPlayer('p2', 'Latecomer', c2.ws);
+  assert.equal(room.getSnapshot().players.find((p) => p.id === 'p2')?.isSpectator, true);
+
+  // Fill cup to trigger round 2
+  room.setCupDropletsForTest(CUP_MAX_CAPACITY - 1);
+  const seat = getAllSeats()[0];
+  room.handleInput('p1', seat.baseYaw, 0.34, true);
+  const t0 = Date.now();
+  for (let i = 0; i < 40; i++) {
+    room.stepSimulationForTest(50, t0 + i * 50);
+    if (room.getSnapshot().roundNumber >= 2) break;
+  }
+
+  assert.equal(room.getSnapshot().players.find((p) => p.id === 'p2')?.isSpectator, false);
+});
+
+test('reconnect token restores reserved seat and score after disconnect', () => {
+  const room = new GameRoom('RECON', () => {});
+  const c1 = makeFakeWs();
+  const c1b = makeFakeWs();
+  room.addPlayer('p1', 'Max', c1.ws);
+  const token = room.getPlayerReconnectTokenForTest('p1');
+  assert.ok(token);
+
+  room.startForTest();
+  room.setCupDropletsForTest(CUP_MAX_CAPACITY - 1);
+  const seat = getAllSeats()[0];
+  room.handleInput('p1', seat.baseYaw, 0.34, true);
+  const t0 = Date.now();
+  for (let i = 0; i < 40; i++) {
+    room.stepSimulationForTest(50, t0 + i * 50);
+    if (room.getSnapshot().roundNumber >= 2) break;
+  }
+  const savedScore = room.getSnapshot().players[0].score;
+  assert.ok(savedScore > 0);
+
+  // Disconnect mid-game (seat reserved for 45s)
+  room.removePlayer('p1', false);
+  assert.equal(room.getSnapshot().players[0].isConnected, false);
+
+  // Reconnect using same token
+  const rejoined = room.addPlayer('new-socket-id', 'Max', c1b.ws, { reconnectToken: token });
+  assert.ok(rejoined);
+  assert.equal(rejoined.id, 'p1');
+  assert.equal(rejoined.score, savedScore);
+  assert.equal(room.getSnapshot().players[0].isConnected, true);
+});

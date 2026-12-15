@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { ActiveClassroomEvent } from '@shared/protocol';
+import type { ActiveClassroomEvent, BonusTargetPos } from '@shared/protocol';
 import type { AssetFactory, LoadedActorAsset } from '../assets/AssetFactory';
 
 interface ExplosionCube {
@@ -28,9 +28,11 @@ export class ClassroomEvents3D {
   private creeperMaterials: THREE.MeshStandardMaterial[] = [];
 
   private explosionCubes: ExplosionCube[] = [];
+  private bonusTargetMeshes = new Map<string, THREE.Group>();
   private currentEvent: ActiveClassroomEvent | null = null;
   private doorOpenTimer = 0;
   private elapsed = 0;
+  reducedEffects = false;
 
   constructor(private assets: AssetFactory) {
     this.buildMemePosters();
@@ -149,6 +151,35 @@ export class ClassroomEvents3D {
     }
   }
 
+  setBonusTargets(targets: BonusTargetPos[]): void {
+    const activeIds = new Set(targets.map((t) => t.id));
+    for (const [id, grp] of this.bonusTargetMeshes.entries()) {
+      if (!activeIds.has(id)) {
+        this.group.remove(grp);
+        this.bonusTargetMeshes.delete(id);
+      }
+    }
+    for (const t of targets) {
+      let grp = this.bonusTargetMeshes.get(t.id);
+      if (!grp) {
+        grp = new THREE.Group();
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.32, 0.055, 8, 20),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        );
+        const core = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xef4444 })
+        );
+        grp.add(ring, core);
+        this.bonusTargetMeshes.set(t.id, grp);
+        this.group.add(grp);
+      }
+      grp.position.lerp(new THREE.Vector3(t.x, t.y, t.z), 0.35);
+      grp.rotation.y = Math.sin(this.elapsed * 2) * 0.2;
+    }
+  }
+
   triggerMinecraftExplosion(x: number, y: number, z: number): void {
     for (const c of this.explosionCubes) {
       const theta = Math.random() * Math.PI * 2;
@@ -252,10 +283,14 @@ export class ClassroomEvents3D {
             mat.emissiveIntensity = 0;
           }
         } else {
-          // Fuse swelling + bright white Minecraft flash!
+          // Fuse swelling + white Minecraft flash (gentle when reducedEffects is enabled)
           const swell = 1 + ev.fuseProgress * 0.36;
           this.creeper.group.scale.set(swell, 1 + ev.fuseProgress * 0.25, swell);
-          const flash = Math.sin(this.elapsed * 26) > 0 ? 1.0 : 0.05;
+          const flash = this.reducedEffects
+            ? 0.45
+            : Math.sin(this.elapsed * 26) > 0
+              ? 1.0
+              : 0.05;
           for (const mat of this.creeperMaterials) {
             if (mat.emissive) mat.emissive.setHex(0xffffff);
             mat.emissiveIntensity = flash;

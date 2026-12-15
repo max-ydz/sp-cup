@@ -28,6 +28,8 @@ interface PooledDroplet {
   age: number;
   maxAge: number;
   scale: number;
+  homing: boolean;
+  focused: boolean;
 }
 
 const POOL_SIZE = 720;
@@ -73,6 +75,8 @@ export class LiquidSystem {
         age: 0,
         maxAge: 2.6,
         scale: 1,
+        homing: false,
+        focused: false,
       });
       this.dummy.position.set(0, -100, 0);
       this.dummy.scale.setScalar(0);
@@ -99,7 +103,9 @@ export class LiquidSystem {
     yaw: number,
     pitch: number,
     speedMultiplier = 1.0,
-    visualOffset?: THREE.Vector3
+    visualOffset?: THREE.Vector3,
+    homing = false,
+    focused = false
   ): void {
     const seat = getSeatTransform(seatIndex);
     const pos = getMuzzleWorldPosition(seat, yaw, pitch);
@@ -117,9 +123,9 @@ export class LiquidSystem {
     for (let k = 0; k < 4; k++) {
       const subT = k * 0.017;
       const slot = this.allocSlot();
-      const jx = (Math.random() - 0.5) * 0.32;
-      const jy = (Math.random() - 0.5) * 0.24;
-      const jz = (Math.random() - 0.5) * 0.32;
+      const jx = (Math.random() - 0.5) * (focused ? 0.14 : 0.32);
+      const jy = (Math.random() - 0.5) * (focused ? 0.10 : 0.24);
+      const jz = (Math.random() - 0.5) * (focused ? 0.14 : 0.32);
 
       slot.active = true;
       slot.kind = 'stream';
@@ -134,7 +140,9 @@ export class LiquidSystem {
       slot.oz = oz;
       slot.age = subT;
       slot.maxAge = 2.6;
-      slot.scale = 0.85 + Math.random() * 0.35;
+      slot.scale = (focused ? 1.25 : 0.85) + Math.random() * 0.35;
+      slot.homing = homing;
+      slot.focused = focused;
     }
 
     // 1 fine nozzle mist micro-droplet
@@ -153,6 +161,8 @@ export class LiquidSystem {
     mist.age = 0;
     mist.maxAge = 0.55;
     mist.scale = 0.45;
+    mist.homing = false;
+    mist.focused = focused;
   }
 
   spawnSplashAt(x: number, y: number, z: number, count = 8): void {
@@ -213,6 +223,19 @@ export class LiquidSystem {
       }
 
       const prevY = d.y;
+      if (d.homing && d.y >= CUP_POS.y) {
+        const dx = CUP_POS.x - d.x;
+        const dz = CUP_POS.z - d.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 1.35 && dist > 0.02) {
+          const speed = Math.hypot(d.vx, d.vz) || 8;
+          const pull = Math.min(1, dt * 10);
+          d.vx += ((dx / dist) * speed - d.vx) * pull;
+          d.vz += ((dz / dist) * speed - d.vz) * pull;
+          const targetVy = (CUP_POS.y + CUP_HEIGHT * 0.85 - d.y) * 3.5;
+          d.vy += (targetVy - d.vy) * Math.min(1, dt * 4);
+        }
+      }
       d.x += d.vx * dt;
       d.y += d.vy * dt - 0.5 * GRAVITY * dt * dt;
       d.z += d.vz * dt;

@@ -67,7 +67,7 @@ function sendError(ws: WebSocket, message: string): void {
 }
 
 wss.on('connection', (ws) => {
-  const playerId = randomUUID();
+  let activePlayerId: string = randomUUID();
   let currentRoom: GameRoom | null = null;
 
   ws.on('message', (raw) => {
@@ -79,16 +79,27 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    if (msg.type === 'ping') {
+      if (ws.readyState === ws.OPEN) {
+        ws.send(JSON.stringify({ type: 'pong', clientTs: msg.clientTs } satisfies ServerMessage));
+      }
+      return;
+    }
+
     if (msg.type === 'create_room') {
       if (currentRoom) {
-        currentRoom.removePlayer(playerId);
+        currentRoom.removePlayer(activePlayerId, true);
       }
       const room = roomManager.createRoom();
-      const added = room.addPlayer(playerId, msg.name, ws);
+      const added = room.addPlayer(activePlayerId, msg.name, ws, {
+        reconnectToken: msg.reconnectToken,
+        cosmetics: msg.cosmetics,
+      });
       if (!added) {
         sendError(ws, 'Impossible de rejoindre la salle');
         return;
       }
+      activePlayerId = added.id;
       currentRoom = room;
       return;
     }
@@ -100,13 +111,17 @@ wss.on('connection', (ws) => {
         return;
       }
       if (currentRoom) {
-        currentRoom.removePlayer(playerId);
+        currentRoom.removePlayer(activePlayerId, true);
       }
-      const added = room.addPlayer(playerId, msg.name, ws);
+      const added = room.addPlayer(activePlayerId, msg.name, ws, {
+        reconnectToken: msg.reconnectToken,
+        cosmetics: msg.cosmetics,
+      });
       if (!added) {
         sendError(ws, 'La salle est pleine (12/12).');
         return;
       }
+      activePlayerId = added.id;
       currentRoom = room;
       return;
     }
@@ -117,19 +132,32 @@ wss.on('connection', (ws) => {
     }
 
     if (msg.type === 'start_game') {
-      currentRoom.startGame(playerId);
+      currentRoom.startGame(activePlayerId);
     } else if (msg.type === 'restart_game') {
-      currentRoom.restartGame(playerId);
+      currentRoom.restartGame(activePlayerId);
+    } else if (msg.type === 'leave_room') {
+      currentRoom.removePlayer(activePlayerId, true);
+      currentRoom = null;
     } else if (msg.type === 'choose_skill') {
-      currentRoom.chooseSkill(playerId, msg.skillId);
+      currentRoom.chooseSkill(activePlayerId, msg.skillId);
+    } else if (msg.type === 'vote_rules') {
+      currentRoom.voteRules(activePlayerId, msg.rules);
+    } else if (msg.type === 'select_power') {
+      currentRoom.selectPower(activePlayerId, msg.powerId);
+    } else if (msg.type === 'activate_power') {
+      currentRoom.activatePower(activePlayerId);
+    } else if (msg.type === 'toggle_spectator') {
+      currentRoom.toggleSpectator(activePlayerId);
+    } else if (msg.type === 'vote_rematch') {
+      currentRoom.voteRematch(activePlayerId);
     } else if (msg.type === 'player_input') {
-      currentRoom.handleInput(playerId, msg.yaw, msg.pitch, msg.isFiring);
+      currentRoom.handleInput(activePlayerId, msg.yaw, msg.pitch, msg.isFiring);
     }
   });
 
   ws.on('close', () => {
     if (currentRoom) {
-      currentRoom.removePlayer(playerId);
+      currentRoom.removePlayer(activePlayerId, false);
       currentRoom = null;
     }
   });

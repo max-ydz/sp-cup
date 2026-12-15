@@ -60,6 +60,18 @@ export const PENALTY_LOCKOUT_MS = 2500;
 export const PENALTY_POINTS = 8;
 export const TEACHER_GRACE_MS = 160;
 export const TICK_RATE_HZ = 20;
+export const RECONNECT_GRACE_MS = 45_000;
+export const PERFECT_HIT_RADIUS_RATIO = 0.45;
+
+export const COMBO_TIERS = [
+  { hits: 35, mult: 3.0 },
+  { hits: 22, mult: 2.5 },
+  { hits: 12, mult: 2.0 },
+  { hits: 5, mult: 1.5 },
+] as const;
+
+export const BONUS_TARGET_HIT_RADIUS = 0.42;
+export const CREEPER_HIT_RADIUS = 0.48;
 
 export type TeacherState = 'WRITING' | 'WARNING' | 'LOOKING';
 export type TeacherDrinkAction = 'NONE' | 'DRINK_SIP' | 'DRINK_FULL';

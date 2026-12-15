@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MAX_YAW_OFFSET_DEG } from '@shared/constants';
 import { getSeatTransform } from '@shared/seats';
 
 export class PlayerCamera {
@@ -10,6 +11,9 @@ export class PlayerCamera {
   isFiring = false;
   isLocked = false;
   sensitivityMultiplier = 1.0;
+  invertY = false;
+  preferredFov = 65;
+  reducedEffects = false;
 
   private cucumber: THREE.Group;
   private baseViewmodelX = 0.22;
@@ -20,6 +24,7 @@ export class PlayerCamera {
   private swayY = 0;
   private lockoutDip = 0;
   private isLockedOut = false;
+  private isSpectating = false;
   private shakeTimer = 0;
   private shakeIntensity = 0;
   private directorZoomTarget: THREE.Vector3 | null = null;
@@ -37,9 +42,14 @@ export class PlayerCamera {
     this.camera.add(this.cucumber);
   }
 
+  setPreferredFov(fov: number): void {
+    this.preferredFov = Math.max(55, Math.min(90, fov));
+    this.updateAspect(this.camera.aspect);
+  }
+
   updateAspect(aspect: number): void {
     this.camera.aspect = aspect;
-    this.baseFov = aspect < 1 ? Math.min(85, 65 / Math.pow(aspect, 0.32)) : 65;
+    this.baseFov = aspect < 1 ? Math.min(88, this.preferredFov / Math.pow(aspect, 0.32)) : this.preferredFov;
     if (!this.directorZoomTarget) {
       this.camera.fov = this.baseFov;
     }
@@ -58,10 +68,22 @@ export class PlayerCamera {
   }
 
   setMenuMode(inMenu: boolean): void {
-    this.cucumber.visible = !inMenu;
-    if (!inMenu) {
+    this.cucumber.visible = !inMenu && !this.isSpectating;
+    if (!inMenu && !this.isSpectating) {
       const seat = getSeatTransform(this.seatIndex);
       this.camera.position.set(seat.x, seat.y, seat.z);
+      this.syncRotation();
+    }
+  }
+
+  setSpectatorMode(spectator: boolean): void {
+    if (this.isSpectating === spectator) return;
+    this.isSpectating = spectator;
+    if (!spectator) {
+      const seat = getSeatTransform(this.seatIndex);
+      this.camera.position.set(seat.x, seat.y, seat.z);
+      this.yaw = seat.baseYaw;
+      this.pitch = 0.12;
       this.syncRotation();
     }
   }
@@ -79,6 +101,7 @@ export class PlayerCamera {
   }
 
   triggerShake(intensity = 0.055): void {
+    if (this.reducedEffects) return;
     this.shakeTimer = 0.55;
     this.shakeIntensity = intensity;
   }
@@ -86,16 +109,17 @@ export class PlayerCamera {
   onMouseMove(dx: number, dy: number): void {
     if (this.directorZoomTarget) return;
     const sensitivity = 0.0022 * this.sensitivityMultiplier;
-    const maxOffset = (110 * Math.PI) / 180;
+    const maxOffset = (MAX_YAW_OFFSET_DEG * Math.PI) / 180;
+    const ySign = this.invertY ? -1 : 1;
 
     this.yaw = Math.max(
       this.baseYaw - maxOffset,
       Math.min(this.baseYaw + maxOffset, this.yaw - dx * sensitivity)
     );
-    this.pitch = Math.max(-0.78, Math.min(1.13, this.pitch - dy * sensitivity));
+    this.pitch = Math.max(-0.78, Math.min(1.13, this.pitch - dy * sensitivity * ySign));
 
     this.swayX = Math.max(-0.035, Math.min(0.035, this.swayX - dx * 0.00018));
-    this.swayY = Math.max(-0.035, Math.min(0.035, this.swayY + dy * 0.00018));
+    this.swayY = Math.max(-0.035, Math.min(0.035, this.swayY + dy * 0.00018 * ySign));
     this.syncRotation();
   }
 
@@ -122,7 +146,6 @@ export class PlayerCamera {
     this.elapsed += dt;
     this.recoil = Math.max(0, this.recoil - dt * 9);
 
-    // Director intro zoom vs normal player FOV & orientation
     const targetFov = this.directorZoomTarget ? 30 : this.baseFov;
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 7);
@@ -135,10 +158,18 @@ export class PlayerCamera {
       return;
     }
 
+    if (this.isSpectating) {
+      this.cucumber.visible = false;
+      const t = performance.now() / 1000;
+      this.camera.position.set(Math.sin(t * 0.28) * 6.5, 3.2, 6.8 + Math.cos(t * 0.28) * 1.5);
+      this.camera.lookAt(0, 1.25, -0.4);
+      return;
+    }
+
     this.cucumber.visible = true;
     this.syncRotation();
 
-    if (this.shakeTimer > 0) {
+    if (this.shakeTimer > 0 && !this.reducedEffects) {
       this.shakeTimer = Math.max(0, this.shakeTimer - dt);
       const amp = this.shakeIntensity * (this.shakeTimer / 0.55);
       this.camera.rotation.y += (Math.random() - 0.5) * amp;

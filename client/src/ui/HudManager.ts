@@ -1,6 +1,14 @@
 import { MAX_PLAYERS, type TeacherState } from '@shared/constants';
-import type { RoomSnapshot } from '@shared/protocol';
-import { SKILL_CATALOG, type SkillId } from '@shared/skills';
+import type { RoomSnapshot, ScoreFeedKind } from '@shared/protocol';
+import type { RoomRules } from '@shared/rules';
+import {
+  ALL_POWERS,
+  PLAYER_TITLES,
+  POWER_CATALOG,
+  SKILL_CATALOG,
+  type ActivePowerId,
+  type SkillId,
+} from '@shared/skills';
 import { STUDENT_COLORS } from '../game/GameScene';
 
 export class HudManager {
@@ -13,6 +21,9 @@ export class HudManager {
   private lobbyCount = document.getElementById('lobby-count')!;
   private lobbyCode = document.getElementById('lobby-code')!;
   private lobbySeatsGrid = document.getElementById('lobby-seats-grid')!;
+  private lobbyRulesPanel = document.getElementById('lobby-rules-panel')!;
+  private lobbyPowersPanel = document.getElementById('lobby-powers-panel')!;
+  private toggleSpectatorBtn = document.getElementById('toggle-spectator-btn')!;
   private lobbyWaitMsg = document.getElementById('lobby-wait-msg')!;
   private startBtn = document.getElementById('start-game-btn') as HTMLButtonElement;
 
@@ -22,35 +33,55 @@ export class HudManager {
   private timerEl = document.getElementById('hud-timer')!;
   private roundChipEl = document.getElementById('hud-round-chip')!;
   private hudRoomCode = document.getElementById('hud-room-code')!;
+  private hudPingEl = document.getElementById('hud-ping')!;
+  private objTitleEl = document.getElementById('obj-title')!;
+  private objProgressLabel = document.getElementById('obj-progress-label')!;
+  private objFillEl = document.getElementById('obj-fill')!;
   private cupBarFill = document.getElementById('cup-bar-fill')!;
   private cupPercentEl = document.getElementById('cup-percent')!;
   private teacherBanner = document.getElementById('teacher-banner')!;
   private teacherStateText = document.getElementById('teacher-state-text')!;
   private eventBanner = document.getElementById('event-banner')!;
+  private coopBar = document.getElementById('coop-progress-bar')!;
+  private coopLabel = document.getElementById('coop-label')!;
+  private coopFill = document.getElementById('coop-fill')!;
+  private spectatorBanner = document.getElementById('spectator-banner')!;
+  private reconnectBanner = document.getElementById('reconnect-banner')!;
   private penaltyBanner = document.getElementById('penalty-banner')!;
   private skillPicker = document.getElementById('skill-picker')!;
   private skillCards = document.getElementById('skill-cards')!;
   private scoreboardList = document.getElementById('hud-scoreboard')!;
+  private hudFeed = document.getElementById('hud-feed')!;
   private hudMeDot = document.getElementById('hud-me-dot')!;
   private hudMeSeat = document.getElementById('hud-me-seat')!;
   private hudMeLevel = document.getElementById('hud-me-level')!;
+  private hudComboChip = document.getElementById('hud-combo-chip')!;
   private hudMyScore = document.getElementById('hud-my-score')!;
+  private hudAccuracy = document.getElementById('hud-accuracy')!;
   private libidoValue = document.getElementById('libido-value')!;
   private libidoFill = document.getElementById('libido-fill')!;
+  private powerWidget = document.getElementById('power-widget')!;
+  private powerKeyBadge = document.getElementById('power-key-badge')!;
+  private powerNameLabel = document.getElementById('power-name-label')!;
+  private powerStatusLabel = document.getElementById('power-status-label')!;
   private crosshairEl = document.getElementById('crosshair')!;
   private hitmarkerEl = document.getElementById('hitmarker')!;
   private lockHint = document.getElementById('pointer-lock-hint')!;
+  private lockHintText = document.getElementById('lock-hint-text')!;
   private mobileControls = document.getElementById('mobile-controls')!;
   private mobileAimHint = document.getElementById('mobile-aim-hint')!;
   private mobileFireBtn = document.getElementById('mobile-fire-btn')!;
 
   private resultsCupBadge = document.getElementById('results-cup-badge')!;
   private resultsPodium = document.getElementById('results-podium')!;
+  private resultsAwards = document.getElementById('results-awards')!;
   private resultsList = document.getElementById('results-list')!;
-  private resultsWaitMsg = document.getElementById('results-wait-msg')!;
+  private voteRematchBtn = document.getElementById('vote-rematch-btn') as HTMLButtonElement;
   private restartBtn = document.getElementById('restart-game-btn') as HTMLButtonElement;
 
   private lastLobbyKey = '';
+  private lastRulesKey = '';
+  private lastPowersKey = '';
   private lastScoreboardKey = '';
   private lastResultsKey = '';
   private lastSkillsKey = '';
@@ -60,10 +91,33 @@ export class HudManager {
   private aimHintShown = false;
   private teacherHitFlashUntil = 0;
   private eventFlashUntil = 0;
-  private onChooseSkill: ((skillId: SkillId) => void) | null = null;
 
-  setSkillHandler(cb: (skillId: SkillId) => void): void {
-    this.onChooseSkill = cb;
+  private onChooseSkill: ((skillId: SkillId) => void) | null = null;
+  private onVoteRules: ((rules: Partial<RoomRules>) => void) | null = null;
+  private onSelectPower: ((powerId: ActivePowerId) => void) | null = null;
+
+  setHandlers(handlers: {
+    onChooseSkill: (skillId: SkillId) => void;
+    onVoteRules: (rules: Partial<RoomRules>) => void;
+    onSelectPower: (powerId: ActivePowerId) => void;
+  }): void {
+    this.onChooseSkill = handlers.onChooseSkill;
+    this.onVoteRules = handlers.onVoteRules;
+    this.onSelectPower = handlers.onSelectPower;
+  }
+
+  setPing(ms: number): void {
+    this.hudPingEl.textContent = `${ms} ms`;
+    this.hudPingEl.style.color = ms < 70 ? '#4ade80' : ms < 150 ? '#fbbf24' : '#f87171';
+  }
+
+  setReconnecting(reconnecting: boolean): void {
+    this.reconnectBanner.classList.toggle('hidden', !reconnecting);
+  }
+
+  setKeyLabels(fireLabel: string, powerLabel: string): void {
+    this.powerKeyBadge.textContent = `[${powerLabel}]`;
+    this.lockHintText.textContent = `Clique pour viser · Tirer (Clic/${fireLabel}) · Pouvoir (${powerLabel})`;
   }
 
   showMainMenu(): void {
@@ -76,7 +130,10 @@ export class HudManager {
     this.resultsOverlay.classList.add('hidden');
     this.directorIntroOverlay.classList.add('hidden');
     this.screenSplatLayer.innerHTML = '';
+    this.hudFeed.innerHTML = '';
     this.lastLobbyKey = '';
+    this.lastRulesKey = '';
+    this.lastPowersKey = '';
     this.lastScoreboardKey = '';
     this.lastResultsKey = '';
     this.lastSkillsKey = '';
@@ -111,6 +168,22 @@ export class HudManager {
     this.eventBanner.className = isDanger ? 'event-banner danger' : 'event-banner';
     this.eventBanner.textContent = message;
     this.eventBanner.classList.remove('hidden');
+  }
+
+  pushScoreFeed(delta: number, label: string, kind: ScoreFeedKind): void {
+    const item = document.createElement('div');
+    item.className = `feed-item ${kind}`;
+    const sign = delta > 0 ? `+${delta} ` : delta < 0 ? `${delta} ` : '';
+    item.textContent = `${sign}${label}`;
+    this.hudFeed.prepend(item);
+    while (this.hudFeed.children.length > 4) {
+      this.hudFeed.lastElementChild?.remove();
+    }
+    window.setTimeout(() => item.remove(), 2600);
+  }
+
+  clearScreenSplats(): void {
+    this.screenSplatLayer.innerHTML = '';
   }
 
   showScreenSplat(durationMs: number): void {
@@ -165,8 +238,11 @@ export class HudManager {
     this.crosshairEl.classList.toggle('firing', firing);
   }
 
-  triggerHitmarker(): void {
-    this.hitmarkerEl.classList.remove('pop');
+  triggerHitmarker(variant: 'normal' | 'perfect' | 'pvp' = 'normal'): void {
+    this.hitmarkerEl.classList.remove('pop', 'perfect', 'pvp');
+    if (variant !== 'normal') {
+      this.hitmarkerEl.classList.add(variant);
+    }
     void this.hitmarkerEl.getBoundingClientRect();
     this.hitmarkerEl.classList.add('pop');
   }
@@ -197,20 +273,34 @@ export class HudManager {
       this.resultsOverlay.classList.add('hidden');
       this.directorIntroOverlay.classList.add('hidden');
       this.screenSplatLayer.innerHTML = '';
+      this.hudFeed.innerHTML = '';
       this.lastResultsKey = '';
       this.lastTeacherState = null;
 
       this.lobbyCode.textContent = snapshot.code;
       this.lobbyCount.textContent = `${snapshot.players.length} / ${MAX_PLAYERS} élèves`;
+      this.toggleSpectatorBtn.textContent = `Mode Spectateur : ${me?.isSpectator ? 'Oui' : 'Non'}`;
       this.startBtn.classList.toggle('hidden', !isHost);
       this.lobbyWaitMsg.classList.toggle('hidden', isHost);
 
       const lobbyKey = snapshot.players
-        .map((p) => `${p.seatIndex}:${p.id}:${p.name}:${p.isHost}`)
+        .map((p) => `${p.seatIndex}:${p.id}:${p.name}:${p.isHost}:${p.isSpectator}:${p.cosmetics.title}`)
         .join('|');
       if (lobbyKey !== this.lastLobbyKey) {
         this.lastLobbyKey = lobbyKey;
         this.renderLobbySeats(snapshot, localPlayerId);
+      }
+
+      const rulesKey = JSON.stringify(snapshot.rules);
+      if (rulesKey !== this.lastRulesKey) {
+        this.lastRulesKey = rulesKey;
+        this.renderRulesPanel(snapshot.rules);
+      }
+
+      const powersKey = me?.activePower ?? 'focused_jet';
+      if (powersKey !== this.lastPowersKey) {
+        this.lastPowersKey = powersKey;
+        this.renderPowersPanel(powersKey);
       }
       return;
     }
@@ -239,25 +329,46 @@ export class HudManager {
       this.roundChipEl.textContent = `Manche ${snapshot.roundNumber}`;
       this.hudRoomCode.textContent = snapshot.code;
 
+      // Objective card
+      const obj = snapshot.objective;
+      this.objTitleEl.textContent = obj.title;
+      this.objProgressLabel.textContent =
+        obj.timeLeftSec !== undefined ? `${obj.timeLeftSec}s` : `${obj.progress} / ${obj.goal}`;
+      const objPct = Math.max(0, Math.min(100, (obj.progress / Math.max(1, obj.goal)) * 100));
+      this.objFillEl.style.width = `${objPct}%`;
+
       const pct = Math.round(snapshot.cupFillRatio * 100);
       this.cupBarFill.style.height = `${pct}%`;
       this.cupPercentEl.textContent = `${pct}%`;
 
       if (me) {
-        const hex = this.seatColorCss(me.seatIndex);
+        this.spectatorBanner.classList.toggle('hidden', !me.isSpectator);
+        const hex = this.seatColorCss(me.seatIndex, me.cosmetics.sleeveColor);
         this.hudMeDot.style.background = hex;
         this.hudMeDot.style.color = hex;
-        this.hudMeSeat.textContent = `Place #${me.seatIndex + 1}`;
+        this.hudMeSeat.textContent = me.isSpectator ? 'Spectateur' : `Place #${me.seatIndex + 1}`;
         this.hudMeLevel.textContent = `Niv. ${me.level}`;
+        this.hudComboChip.textContent = `x${me.multiplier.toFixed(1)}`;
         this.hudMyScore.textContent = String(me.score);
+        this.hudAccuracy.textContent = `${me.accuracyPct}%`;
         this.crosshairEl.classList.toggle('locked', me.isLockedOut || me.isExhausted);
 
         const libPct = Math.max(0, Math.min(100, (me.libido / Math.max(1, me.maxLibido)) * 100));
         this.libidoFill.style.width = `${libPct}%`;
         this.libidoFill.classList.toggle('exhausted', me.isExhausted);
-        this.libidoValue.textContent = me.isExhausted
-          ? 'À SEC !'
-          : `${me.libido} / ${me.maxLibido}`;
+        this.libidoValue.textContent = me.isExhausted ? 'À SEC !' : `${me.libido} / ${me.maxLibido}`;
+
+        const pwrDef = POWER_CATALOG[me.activePower];
+        this.powerNameLabel.textContent = pwrDef.name;
+        this.powerWidget.classList.toggle('active', me.powerActiveMs > 0);
+        this.powerWidget.classList.toggle('cooldown', me.powerActiveMs === 0 && me.powerCooldownMs > 0);
+        if (me.powerActiveMs > 0) {
+          this.powerStatusLabel.textContent = `ACTIF ${(me.powerActiveMs / 1000).toFixed(1)}s`;
+        } else if (me.powerCooldownMs > 0) {
+          this.powerStatusLabel.textContent = `${Math.ceil(me.powerCooldownMs / 1000)}s`;
+        } else {
+          this.powerStatusLabel.textContent = 'PRÊT';
+        }
 
         const skillsKey = me.offeredSkills.join(',');
         if (skillsKey !== this.lastSkillsKey) {
@@ -266,37 +377,54 @@ export class HudManager {
         }
       }
 
-      // Director intro overlay
       const isDirectorIntro =
         snapshot.activeEvent?.type === 'director' && snapshot.activeEvent.phase === 'INTRO';
       this.directorIntroOverlay.classList.toggle('hidden', !isDirectorIntro);
 
-      // Event banner live status
+      // Event & Co-op bars
       const nowPerf = performance.now();
-      if (nowPerf >= this.eventFlashUntil) {
-        if (snapshot.activeEvent?.type === 'pigeon') {
-          const hitMe = me ? snapshot.activeEvent.hitPlayerIds.includes(me.id) : false;
+      if (snapshot.activeEvent?.type === 'pigeon') {
+        const hitMe = me ? snapshot.activeEvent.hitPlayerIds.includes(me.id) : false;
+        if (nowPerf >= this.eventFlashUntil) {
           this.eventBanner.className = hitMe ? 'event-banner' : 'event-banner danger';
           this.eventBanner.textContent = hitMe
-            ? `Pigeon touché ✓ (${snapshot.activeEvent.hp}/${snapshot.activeEvent.maxHp})`
+            ? `Pigeon touché ✓ — Sauvé !`
             : snapshot.activeEvent.phase === 'DRINKING'
               ? 'PIGEON BOIT LE VERRE ! Tire-lui dessus !'
-              : `PIGEON EN CLASSE — Tire-lui dessus ! (${snapshot.activeEvent.hp}/${snapshot.activeEvent.maxHp})`;
+              : 'PIGEON EN CLASSE — Tirez ensemble !';
           this.eventBanner.classList.remove('hidden');
-        } else if (snapshot.activeEvent?.type === 'director' && snapshot.activeEvent.phase === 'RUNNING') {
+        }
+        this.coopBar.classList.remove('hidden');
+        this.coopLabel.textContent = `Pigeon ${snapshot.activeEvent.hp}/${snapshot.activeEvent.maxHp}`;
+        this.coopFill.style.width = `${Math.round((snapshot.activeEvent.hp / Math.max(1, snapshot.activeEvent.maxHp)) * 100)}%`;
+      } else if (snapshot.activeEvent?.type === 'director' && snapshot.activeEvent.phase === 'RUNNING') {
+        if (nowPerf >= this.eventFlashUntil) {
           this.eventBanner.className = 'event-banner danger';
           this.eventBanner.textContent = `DIRECTRICE ALEX : +4 pts/goutte (${Math.ceil(snapshot.activeEvent.remainingMs / 1000)}s)`;
           this.eventBanner.classList.remove('hidden');
-        } else if (snapshot.activeEvent?.type === 'creeper') {
+        }
+        this.coopBar.classList.remove('hidden');
+        const ev = snapshot.activeEvent;
+        this.coopLabel.textContent = `Coop Jackpot ${ev.jackpotHits}/${ev.jackpotGoal}`;
+        this.coopFill.style.width = `${Math.min(100, Math.round((ev.jackpotHits / Math.max(1, ev.jackpotGoal)) * 100))}%`;
+      } else if (snapshot.activeEvent?.type === 'creeper') {
+        if (nowPerf >= this.eventFlashUntil) {
           this.eventBanner.className = 'event-banner danger';
           this.eventBanner.textContent =
             snapshot.activeEvent.phase === 'FUSE'
-              ? 'CREEPER VA EXPLOSER !'
-              : 'UN CREEPER APPROCHE !';
+              ? 'CREEPER VA EXPLOSER ! Tirez vite !'
+              : 'CREEPER APPROCHE — Désamorcez-le ensemble !';
           this.eventBanner.classList.remove('hidden');
-        } else {
+        }
+        this.coopBar.classList.remove('hidden');
+        const ev = snapshot.activeEvent;
+        this.coopLabel.textContent = `Désamorçage ${ev.defuseHits}/${ev.defuseGoal}`;
+        this.coopFill.style.width = `${Math.min(100, Math.round((ev.defuseHits / Math.max(1, ev.defuseGoal)) * 100))}%`;
+      } else {
+        if (nowPerf >= this.eventFlashUntil) {
           this.eventBanner.classList.add('hidden');
         }
+        this.coopBar.classList.add('hidden');
       }
 
       const flashActive = nowPerf < this.teacherHitFlashUntil;
@@ -338,13 +466,13 @@ export class HudManager {
       }
 
       const sorted = [...snapshot.players].sort((a, b) => b.score - a.score);
-      const sbKey = sorted.slice(0, 6).map((p) => `${p.id}:${p.score}:${p.level}:${p.name}`).join('|');
+      const sbKey = sorted.slice(0, 6).map((p) => `${p.id}:${p.score}:${p.combo}:${p.name}`).join('|');
       if (sbKey !== this.lastScoreboardKey) {
         this.lastScoreboardKey = sbKey;
         this.scoreboardList.innerHTML = sorted
           .slice(0, 6)
           .map((p, idx) => {
-            const hex = this.seatColorCss(p.seatIndex);
+            const hex = this.seatColorCss(p.seatIndex, p.cosmetics.sleeveColor);
             return `<li class="${p.id === localPlayerId ? 'me' : ''}">
               <span class="sb-left">
                 <span class="seat-dot" style="width:8px;height:8px;background:${hex};color:${hex}"></span>
@@ -364,7 +492,6 @@ export class HudManager {
     this.hudOverlay.classList.add('hidden');
     this.resultsOverlay.classList.remove('hidden');
     this.directorIntroOverlay.classList.add('hidden');
-    this.screenSplatLayer.innerHTML = '';
     this.lastTeacherState = null;
 
     if (document.pointerLockElement) {
@@ -374,14 +501,102 @@ export class HudManager {
     const cupPct = Math.round(snapshot.cupFillRatio * 100);
     this.resultsCupBadge.textContent = `Manche ${snapshot.roundNumber} · Verre ${cupPct}%`;
     this.restartBtn.classList.toggle('hidden', !isHost);
-    this.resultsWaitMsg.classList.toggle('hidden', isHost);
+    const voted = snapshot.rematchVoterIds.includes(localPlayerId);
+    this.voteRematchBtn.textContent = voted
+      ? `Revanche votée (${snapshot.rematchVoterIds.length}/${snapshot.rematchRequired})`
+      : `Voter la revanche (${snapshot.rematchVoterIds.length}/${snapshot.rematchRequired})`;
+    this.voteRematchBtn.disabled = voted;
 
     const sorted = [...snapshot.players].sort((a, b) => b.score - a.score);
-    const resKey = `${snapshot.roundNumber}|${cupPct}|` + sorted.map((p) => `${p.id}:${p.score}:${p.name}`).join('|');
+    const resKey =
+      `${snapshot.roundNumber}|${cupPct}|${snapshot.awards.length}|` +
+      sorted.map((p) => `${p.id}:${p.score}:${p.accuracyPct}:${p.name}`).join('|');
     if (resKey !== this.lastResultsKey) {
       this.lastResultsKey = resKey;
-      this.renderPodium(sorted, localPlayerId);
+      this.renderPodium(sorted, snapshot, localPlayerId);
     }
+  }
+
+  private renderRulesPanel(rules: RoomRules): void {
+    const durBtns = ([60, 90, 120, 180] as const)
+      .map(
+        (d) =>
+          `<button class="vote-pill ${rules.durationSec === d ? 'active' : ''}" type="button" data-rule="durationSec" data-val="${d}">${d}s</button>`
+      )
+      .join('');
+    const freqBtns = (
+      [
+        ['calm', 'Calme'],
+        ['normal', 'Normal'],
+        ['chaos', 'Chaos'],
+      ] as const
+    )
+      .map(
+        ([k, lbl]) =>
+          `<button class="vote-pill ${rules.eventFrequency === k ? 'active' : ''}" type="button" data-rule="eventFrequency" data-val="${k}">${lbl}</button>`
+      )
+      .join('');
+    const pvpBtns = [
+      [true, 'Activé'],
+      [false, 'Désactivé'],
+    ]
+      .map(
+        ([v, lbl]) =>
+          `<button class="vote-pill ${rules.pvpEnabled === v ? 'active' : ''}" type="button" data-rule="pvpEnabled" data-val="${v}">${lbl}</button>`
+      )
+      .join('');
+    const roundBtns = (
+      [
+        [0, 'Illimité'],
+        [3, '3 manches'],
+        [5, '5 manches'],
+      ] as const
+    )
+      .map(
+        ([v, lbl]) =>
+          `<button class="vote-pill ${rules.targetRounds === v ? 'active' : ''}" type="button" data-rule="targetRounds" data-val="${v}">${lbl}</button>`
+      )
+      .join('');
+
+    this.lobbyRulesPanel.innerHTML = `
+      <div class="rule-vote-row"><span>Durée</span><div class="pill-group">${durBtns}</div></div>
+      <div class="rule-vote-row"><span>Évènements</span><div class="pill-group">${freqBtns}</div></div>
+      <div class="rule-vote-row"><span>PvP Taches</span><div class="pill-group">${pvpBtns}</div></div>
+      <div class="rule-vote-row"><span>Objectif Manches</span><div class="pill-group">${roundBtns}</div></div>
+    `;
+
+    this.lobbyRulesPanel.querySelectorAll<HTMLButtonElement>('.vote-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.rule as keyof RoomRules;
+        const raw = btn.dataset.val!;
+        const patch: Partial<RoomRules> = {};
+        if (key === 'durationSec') patch.durationSec = Number(raw) as RoomRules['durationSec'];
+        if (key === 'eventFrequency') patch.eventFrequency = raw as RoomRules['eventFrequency'];
+        if (key === 'pvpEnabled') patch.pvpEnabled = raw === 'true';
+        if (key === 'targetRounds') patch.targetRounds = Number(raw) as RoomRules['targetRounds'];
+        this.onVoteRules?.(patch);
+      });
+    });
+  }
+
+  private renderPowersPanel(selected: ActivePowerId): void {
+    this.lobbyPowersPanel.innerHTML = ALL_POWERS.map(
+      (p) =>
+        `<button class="power-choice ${p.id === selected ? 'active' : ''}" type="button" data-power="${p.id}" style="--pwr-accent:${p.accent}">
+          <div>
+            <strong>${this.escapeHtml(p.name)}</strong>
+            <div style="font-size:0.7rem;color:var(--text-muted)">${this.escapeHtml(p.desc)}</div>
+          </div>
+          <span class="tabular" style="font-size:0.7rem;color:${p.accent}">${Math.round(p.cooldownMs / 1000)}s CD</span>
+        </button>`
+    ).join('');
+
+    this.lobbyPowersPanel.querySelectorAll<HTMLButtonElement>('.power-choice').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.power as ActivePowerId | undefined;
+        if (id) this.onSelectPower?.(id);
+      });
+    });
   }
 
   private renderSkills(skills: SkillId[]): void {
@@ -420,15 +635,16 @@ export class HudManager {
 
     for (let i = 0; i < MAX_PLAYERS; i++) {
       const p = bySeat.get(i);
-      const hex = this.seatColorCss(i);
+      const hex = this.seatColorCss(i, p?.cosmetics.sleeveColor);
       if (p) {
         const isMe = p.id === localPlayerId;
+        const titleLabel = PLAYER_TITLES[p.cosmetics.title]?.label ?? 'Élève';
         html.push(
           `<div class="seat-slot ${isMe ? 'me' : ''}">
             <span class="seat-dot" style="background:${hex};color:${hex}"></span>
             <div class="seat-info">
               <span class="seat-name">${this.escapeHtml(p.name)}</span>
-              <span class="seat-meta">Place #${i + 1}${isMe ? ' · Toi' : ''}</span>
+              <span class="seat-meta">${this.escapeHtml(titleLabel)}${p.isSpectator ? ' · Spec' : ''}${isMe ? ' · Toi' : ''}</span>
             </div>
             ${p.isHost ? '<span class="host-tag">Hôte</span>' : ''}
           </div>`
@@ -451,6 +667,7 @@ export class HudManager {
 
   private renderPodium(
     sorted: RoomSnapshot['players'],
+    snapshot: RoomSnapshot,
     localPlayerId: string
   ): void {
     const order = [1, 0, 2];
@@ -464,14 +681,26 @@ export class HudManager {
             <span class="podium-score">0</span>
           </div>`;
         }
-        const hex = this.seatColorCss(p.seatIndex);
+        const hex = this.seatColorCss(p.seatIndex, p.cosmetics.sleeveColor);
+        const titleLbl = PLAYER_TITLES[p.cosmetics.title]?.label ?? '';
         return `<div class="podium-step rank-${rankIdx + 1}">
           <span class="seat-dot" style="background:${hex};color:${hex};margin-bottom:6px"></span>
           <span class="podium-rank">#${rankIdx + 1}</span>
           <span class="podium-name">${this.escapeHtml(p.name)}${p.id === localPlayerId ? ' (Toi)' : ''}</span>
-          <span class="podium-score tabular">${p.score} gouttes</span>
+          <span style="font-size:0.68rem;color:var(--text-muted)">${this.escapeHtml(titleLbl)}</span>
+          <span class="podium-score tabular">${p.score} pts · ${p.accuracyPct}%</span>
         </div>`;
       })
+      .join('');
+
+    this.resultsAwards.innerHTML = snapshot.awards
+      .map(
+        (a) => `<div class="award-card">
+          <div class="award-title">${this.escapeHtml(a.title)}</div>
+          <div class="award-name">${this.escapeHtml(a.playerName)}</div>
+          <div class="award-val tabular">${this.escapeHtml(a.valueLabel)}</div>
+        </div>`
+      )
       .join('');
 
     this.resultsList.innerHTML = sorted
@@ -480,14 +709,14 @@ export class HudManager {
         (p, idx) =>
           `<li class="${p.id === localPlayerId ? 'me' : ''}">
             <span>${idx + 4}. ${this.escapeHtml(p.name)}</span>
-            <strong class="tabular">${p.score} gouttes</strong>
+            <strong class="tabular">${p.score} pts (${p.accuracyPct}%)</strong>
           </li>`
       )
       .join('');
   }
 
-  private seatColorCss(seatIndex: number): string {
-    const color = STUDENT_COLORS[seatIndex % STUDENT_COLORS.length];
+  private seatColorCss(seatIndex: number, customHex?: number | null): string {
+    const color = customHex ?? STUDENT_COLORS[seatIndex % STUDENT_COLORS.length];
     return `#${color.toString(16).padStart(6, '0')}`;
   }
 

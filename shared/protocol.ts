@@ -1,5 +1,29 @@
 import type { RoomPhase, TeacherDrinkAction, TeacherState } from './constants.js';
-import type { SkillId } from './skills.js';
+import type { RoomRules } from './rules.js';
+import type { ActivePowerId, PlayerCosmetics, SkillId } from './skills.js';
+
+export type RoundObjectiveKind =
+  | 'FILL_CUP'
+  | 'BONUS_TARGETS'
+  | 'DEFEND_CUP'
+  | 'SURVIVE_TEACHER';
+
+export interface BonusTargetPos {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface RoundObjectiveState {
+  kind: RoundObjectiveKind;
+  title: string;
+  subtitle: string;
+  progress: number;
+  goal: number;
+  timeLeftSec?: number;
+  bonusTargets: BonusTargetPos[];
+}
 
 export type ActiveClassroomEvent =
   | {
@@ -21,6 +45,8 @@ export type ActiveClassroomEvent =
       z: number;
       yaw: number;
       remainingMs: number;
+      jackpotHits: number;
+      jackpotGoal: number;
     }
   | {
       type: 'creeper';
@@ -30,7 +56,16 @@ export type ActiveClassroomEvent =
       z: number;
       yaw: number;
       fuseProgress: number; // 0..1
+      defuseHits: number;
+      defuseGoal: number;
     };
+
+export interface MatchAward {
+  category: 'precision' | 'combo' | 'coop' | 'stealth';
+  title: string;
+  playerName: string;
+  valueLabel: string;
+}
 
 export interface PlayerPublicState {
   id: string;
@@ -42,12 +77,21 @@ export interface PlayerPublicState {
   isFiring: boolean;
   isLockedOut: boolean;
   isHost: boolean;
+  isSpectator: boolean;
+  isConnected: boolean;
   libido: number;
   maxLibido: number;
   isExhausted: boolean;
   level: number;
   offeredSkills: SkillId[];
   shieldLevel: number;
+  combo: number;
+  multiplier: number;
+  accuracyPct: number;
+  activePower: ActivePowerId;
+  powerCooldownMs: number;
+  powerActiveMs: number;
+  cosmetics: PlayerCosmetics;
 }
 
 export interface RoomSnapshot {
@@ -61,15 +105,27 @@ export interface RoomSnapshot {
   teacherAction: TeacherDrinkAction;
   boardMemes: string[];
   activeEvent: ActiveClassroomEvent | null;
+  rules: RoomRules;
+  objective: RoundObjectiveState;
+  rematchVoterIds: string[];
+  rematchRequired: number;
+  awards: MatchAward[];
   players: PlayerPublicState[];
 }
 
 export type ClientMessage =
-  | { type: 'create_room'; name: string }
-  | { type: 'join_room'; code: string; name: string }
+  | { type: 'create_room'; name: string; reconnectToken?: string; cosmetics?: PlayerCosmetics }
+  | { type: 'join_room'; code: string; name: string; reconnectToken?: string; cosmetics?: PlayerCosmetics }
   | { type: 'start_game' }
   | { type: 'restart_game' }
+  | { type: 'leave_room' }
   | { type: 'choose_skill'; skillId: SkillId }
+  | { type: 'vote_rules'; rules: Partial<RoomRules> }
+  | { type: 'select_power'; powerId: ActivePowerId }
+  | { type: 'activate_power' }
+  | { type: 'toggle_spectator' }
+  | { type: 'vote_rematch' }
+  | { type: 'ping'; clientTs: number }
   | {
       type: 'player_input';
       yaw: number;
@@ -77,11 +133,21 @@ export type ClientMessage =
       isFiring: boolean;
     };
 
+export type ScoreFeedKind =
+  | 'cup'
+  | 'perfect'
+  | 'combo'
+  | 'pvp'
+  | 'teacher'
+  | 'coop'
+  | 'penalty';
+
 export type ServerMessage =
   | {
       type: 'room_joined';
       playerId: string;
       seatIndex: number;
+      reconnectToken: string;
       snapshot: RoomSnapshot;
     }
   | {
@@ -94,11 +160,16 @@ export type ServerMessage =
       yaw: number;
       pitch: number;
       speedMultiplier: number;
+      homing?: boolean;
+      focused?: boolean;
     }
   | {
       type: 'droplet_hit';
       playerId: string;
       cupFillRatio: number;
+      perfect?: boolean;
+      points?: number;
+      multiplier?: number;
     }
   | {
       type: 'teacher_hit';
@@ -117,6 +188,7 @@ export type ServerMessage =
       x: number;
       y: number;
       z: number;
+      blocked?: boolean;
     }
   | {
       type: 'teacher_drink';
@@ -126,17 +198,33 @@ export type ServerMessage =
   | {
       type: 'event_notice';
       eventType: 'pigeon' | 'director' | 'creeper';
-      outcome: 'started' | 'scared' | 'pigeon_drank' | 'director_left' | 'creeper_boom';
+      outcome: 'started' | 'scared' | 'pigeon_drank' | 'director_left' | 'director_jackpot' | 'creeper_boom';
       message: string;
       x?: number;
       y?: number;
       z?: number;
     }
   | {
+      type: 'score_feed';
+      playerId: string;
+      delta: number;
+      label: string;
+      kind: ScoreFeedKind;
+    }
+  | {
+      type: 'power_activated';
+      playerId: string;
+      powerId: ActivePowerId;
+    }
+  | {
       type: 'penalty';
       playerId: string;
       reason: 'caught_by_teacher';
       lockoutMs: number;
+    }
+  | {
+      type: 'pong';
+      clientTs: number;
     }
   | {
       type: 'error';
